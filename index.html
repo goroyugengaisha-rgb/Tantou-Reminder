@@ -149,7 +149,7 @@ textarea.fi{height:auto;min-height:88px;padding:10px 12px;resize:vertical;line-h
 .mt td{padding:4px;border-top:1px solid var(--line)}
 .mt .fi{height:36px;font-size:13px;padding:0 8px;min-width:96px}
 .mt td:nth-child(2) .fi,.mt td:nth-child(3) .fi{min-width:150px}
-.mt input[data-mc="b"],.mt input[data-mc="s"],.mt input[data-mc="zc"]{min-width:112px}
+.mt input[data-mc="b"],.mt input[data-mc="s"],.mt input[data-mc="zc"],.mt input[data-mc^="ds"]{min-width:112px}
 .mr.err td{background:color-mix(in srgb,var(--bad) 9%,var(--surface))}
 .me td{font-size:12px;color:var(--bad);padding:2px 8px 8px;border-top:0}
 .mx{width:34px;text-align:center}
@@ -1431,8 +1431,8 @@ function newEmpSubmit(){
   SENT=true;render();
 }
 
-var MROWS=[],MTOP={co:0,sh:0,s:""},MMSG=null,MAXM=100,MCOLS=["n","jp","b","g","s","apt","bn","vt","zc"];
-function mnew(){return {jp:"",n:"",b:"",g:"",s:"",sh:"",co:"",apt:"",bn:"",vt:"",zc:"",pe:{},err:[]}}
+var MROWS=[],MTOP={co:0,sh:0,s:""},MMSG=null,MAXM=100,MCOLS=["n","jp","b","g","s","apt","bn","vt","zc","dsi","dsk","dsv","dsl"],MDS=["dsi","dsk","dsv","dsl"];RT.mh_dsi=["Seguro obrigatório (vence)","自賠責保険(期限)","Compulsory insurance (expires)"];RT.mh_dsk=["Shaken (vence)","車検(期限)","Shaken (expires)"];RT.mh_dsv=["Seguro voluntário (vence)","任意保険(期限)","Voluntary insurance (expires)"];RT.mh_dsl=["Carteira de motorista (vence)","運転免許(期限)","Driver's license (expires)"];
+function mnew(){return {jp:"",n:"",b:"",g:"",s:"",sh:"",co:"",apt:"",bn:"",vt:"",zc:"",dsi:"",dsk:"",dsv:"",dsl:"",pe:{},err:[]}}
 function minit(){MROWS=[];for(var i=0;i<5;i++)MROWS.push(mnew());MTOP={co:curFac(),sh:0,s:today()};MMSG=null}
 function mdate(v){v=String(v||"").trim();var m,y,mo,d;
   if(m=v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/)||v.match(/^(\d{4})(\d{2})(\d{2})$/)){y=+m[1];mo=+m[2];d=+m[3]}
@@ -1441,7 +1441,7 @@ function mdate(v){v=String(v||"").trim();var m,y,mo,d;
   var dt=new Date(Date.UTC(y,mo-1,d));if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;
   return dt.toISOString().slice(0,10)}
 function mnorm(c,v){v=String(v==null?"":v).trim();if(!v)return {v:""};var l=v.toLowerCase().replace(/\s+/g," "),r;
-  if(c==="b"||c==="s"||c==="zc"){r=mdate(v);return r?{v:r}:{v:"",bad:v}}
+  if(c==="b"||c==="s"||c==="zc"||c.slice(0,2)==="ds"){r=mdate(v);return r?{v:r}:{v:"",bad:v}}
   if(c==="g"){if(/^(m|masc|male|homem|h$|男)/i.test(l))return {v:"M"};if(/^(f|fem|female|mulher|女)/i.test(l))return {v:"F"};return {v:"",bad:v}}
   if(c==="apt"||c==="bn"){if(/^(s|sim|y|yes|1|true|x|はい|有|あり|○)/i.test(l))return {v:"1"};if(/^(n|nao|não|no|0|false|いいえ|無|なし|×)/i.test(l))return {v:"0"};return {v:"",bad:v}}
   if(c==="sh"){for(var i=0;i<SHIFTS.length;i++)if(SHIFTS[i].some(function(x){x=x.toLowerCase();return x===l||x.split(" (")[0]===l}))return {v:String(i)};return {v:"",bad:v}}
@@ -1457,12 +1457,12 @@ function multiHTML(){
   var yn=function(cur){return opt("",rt("mdash"),cur)+opt("1",rt("myes"),cur)+opt("0",rt("mno"),cur)};
   var cell=function(i,c,r){var a=' class="fi" data-mc="'+c+'" data-r="'+i+'"',v=r[c];
     if(c==="n"||c==="jp")return '<input'+a+' autocomplete="off"'+(c==="jp"?' lang="ja"':'')+' value="'+esc(v)+'">';
-    if(c==="b"||c==="s"||c==="zc")return '<input'+a+' type="text" inputmode="numeric" autocomplete="off" placeholder="2026/12/01" value="'+esc(v?v.replace(/-/g,"/"):"")+'">';
+    if(c==="b"||c==="s"||c==="zc"||c.slice(0,2)==="ds")return '<input'+a+' type="text" inputmode="numeric" autocomplete="off" placeholder="2026/12/01" value="'+esc(v?v.replace(/-/g,"/"):"")+'">';
     var o=c==="g"?opt("",rt("mdash"),v)+opt("F",rt("gF"),v)+opt("M",rt("gM"),v):c==="sh"?shs(v,true):c==="co"?cos(v,true):c==="vt"?opt("",rt("mdash"),v)+VT.map(function(x){return opt(x[0],rt(x[1]),v)}).join(""):yn(v);
     return '<select'+a+'>'+o+'</select>'};
   var rows=MROWS.map(function(r,i){
     var er=r.err.map(function(k){return esc(ME[k]?ME[k][L]:k)}).concat(Object.keys(r.pe).map(function(c){return esc(rt("mh_"+c)+": "+ME.bad[L]+" «"+r.pe[c]+"»")}));
-    return '<tr class="mr'+(er.length?' err':'')+'"><td class="mx"><button class="vun" type="button" data-mr="'+i+'" aria-label="×">×</button></td>'+MCOLS.map(function(c){return '<td>'+cell(i,c,r)+'</td>'}).join("")+'</tr>'+(er.length?'<tr class="me"><td></td><td colspan="9">'+er.join(" · ")+'</td></tr>':'');
+    return '<tr class="mr'+(er.length?' err':'')+'"><td class="mx"><button class="vun" type="button" data-mr="'+i+'" aria-label="×">×</button></td>'+MCOLS.map(function(c){return '<td>'+cell(i,c,r)+'</td>'}).join("")+'</tr>'+(er.length?'<tr class="me"><td></td><td colspan="13">'+er.join(" · ")+'</td></tr>':'');
   }).join("");
   return '<div class="form" id="mform"><h3 class="ft">'+esc(FD.cm.t[L])+'</h3>'+(MMSG?'<p class="fok">'+esc(MMSG[L])+'</p>':'')+'<p class="fh">'+esc(rt("mhint"))+'</p>'+
    fld("m-co",rt("mh_co"),'<select class="fi" id="m-co">'+cos(MTOP.co,false)+'</select>')+
@@ -1474,12 +1474,14 @@ function multiHTML(){
 }
 function mreg(o){
   var nm=o.n,st=o.s,t=today(),days=Math.round((new Date(st)-new Date(t))/864e5),vt=o.vt||"o",made=0;
-  var docs=(VDOC[vt]||[]).map(function(k){return {k:k,d:null}});
+  var docs=(VDOC[vt]||[]).map(function(k){return {k:k,d:o[k]||null}});
   var rec={jp:o.jp||"",zc:o.zc||null,b:o.b,g:o.g,s:st,co:o.co,sh:o.sh,vt:vt,apt:o.apt==="1",aptc:false,mv:false,mvc:false,docs:docs,bal:0,used:0,exp:{d:0}};
   EXD[nm]=rec;EMP.push(nm);
   var n=nm+" · "+dd(st);
   if(rec.apt){WARN.unshift({t:RT.nra.slice(),n:n,o:days});made++}
-  if(docs.length){WARN.unshift({t:RT.nrv.slice(),n:[0,1,2].map(function(l){return nm+" · "+docs.map(function(x){return RT[x.k][l]}).join(", ")}),o:days});made++}
+  var mi=docs.filter(function(x){return !x.d});
+  if(mi.length)made++; /* o aviso de documentos pendentes é criado pela rotina de sincronização */
+  docs.forEach(function(x){if(!x.d)return;var xo=Math.round((new Date(x.d)-new Date(t))/864e5);if(xo<=30){WARN.unshift({t:RT.xw.slice(),n:[0,1,2].map(function(l){return nm+" · "+RT[x.k][l]}),o:xo,show:20,keep:true,dn:nm,dk:x.k});made++}});
   if(o.zc){var zo=Math.round((new Date(o.zc)-new Date(t))/864e5);if(zo<=30){WARN.unshift({t:RT.xw.slice(),n:[0,1,2].map(function(l){return nm+" · "+RT.zc[l]}),o:zo,show:20,keep:true,dn:nm,dk:"zc"});made++}}
   if(o.bn==="1")BENTO.push({n:nm,s:st,c:null,ok:false,r:t});
   return made;
@@ -1497,7 +1499,7 @@ function mgo(){
     var sh=r.sh!==""?+r.sh:+MTOP.sh;
     if(nm)seen[low]=1;
     if(e.length||Object.keys(r.pe).length){r.err=e;bad++;keep.push(r);return}
-    rem+=mreg({n:nm,b:r.b,g:r.g,s:st,co:co,sh:sh,apt:r.apt,bn:r.bn,vt:r.vt,zc:r.zc,jp:String(r.jp||"").trim()});ok++;
+    rem+=mreg({n:nm,b:r.b,g:r.g,s:st,co:co,sh:sh,apt:r.apt,bn:r.bn,vt:r.vt,zc:r.zc,dsi:r.dsi,dsk:r.dsk,dsv:r.dsv,dsl:r.dsl,jp:String(r.jp||"").trim()});ok++;
   });
   EMP.sort(function(a,b){return a.localeCompare(b)});
   var nonblank=ok+bad;
@@ -1863,7 +1865,7 @@ $("pop").addEventListener("submit",function(e){e.preventDefault();
   if(FORM==="f"){for(var yy=YUK.length-1;yy>=0;yy--)if(YUK[yy].n===nm&&YUK[yy].d===dt){dropYuk(yy);SENTW="frepl"}}
   if(FORM==="f"||FORM==="a"||FORM==="s"){var od0=OCC.filter(function(o){return o.n===nm&&o.t===FORM&&o.d===dt})[0],ow0=$("f-why").value.trim(),ot0=$("f-time")?$("f-time").value:"";if(od0){od0.why=ow0;od0.time=ot0;LASTO=null;if(SENTW!=="frepl")SENTW="orepl"}else{LASTO={n:nm,t:FORM,d:dt,why:ow0,time:ot0};OCC.push(LASTO)}}
   SENT=true;render()});
-function mHandle(e){var t=e.target,dc=function(c){return c==="b"||c==="s"||c==="zc"};
+function mHandle(e){var t=e.target,dc=function(c){return c==="b"||c==="s"||c==="zc"||c.slice(0,2)==="ds"};
   if(t.dataset&&t.dataset.mc!==undefined){var r=MROWS[+t.dataset.r],c=t.dataset.mc;if(!r)return;
     if(dc(c)){if(e.type!=="change")return;var x=mnorm(c,t.value);r[c]=x.v;if(x.bad){r.pe[c]=x.bad;t.value=""}else{delete r.pe[c];t.value=x.v?x.v.replace(/-/g,"/"):""}return}
     r[c]=t.value;delete r.pe[c];return}
@@ -1872,8 +1874,8 @@ function mHandle(e){var t=e.target,dc=function(c){return c==="b"||c==="s"||c==="
 $("pop").addEventListener("input",mHandle);$("pop").addEventListener("change",mHandle);$("pop").addEventListener("paste",mpaste);
 function mSheets(){
   var f=curFac();
-  return [{name:"従業員 Funcionários",head:["氏名 / Nome","生年月日 / Nascimento","性別 / Gênero","開始日 / Início","シフト / Turno","工場 / Fábrica","社宅 / Apartamento","弁当 / Bentou","通勤 / Transporte","在留期限 / Zairyu vence"],
-   rows:[["例・削除 Exemplo (apagar) Yamada Taro","1990/05/20","男","2026/12/01","日勤",CO[f]||"","いいえ","はい","車","2028/03/31"]]},
+  return [{name:"従業員 Funcionários",head:["氏名 / Nome","カタカナ / Katakana","生年月日 / Nascimento","性別 / Gênero","開始日 / Início","社宅 / Apartamento","弁当 / Bentou","通勤 / Transporte","在留期限 / Zairyu vence","自賠責 / Seguro obrigatório vence","車検 / Shaken vence","任意保険 / Seguro voluntário vence","運転免許 / Carteira vence"],
+   rows:[["例・削除 Exemplo (apagar) Yamada Taro","ヤマダ タロウ","1990/05/20","男","2026/12/01","いいえ","はい","車","2028/03/31","2027/06/30","2027/05/31","2027/06/30","2029/05/20"]]},
   {name:"記入方法 Instruções",head:["項目 / Campo","説明 / Descrição"],rows:[
    ["使い方 / Uso","2行目はサンプルです。削除して1人1行で入力し、データ行だけをコピーしてアプリの表に貼り付けます。 | Linha 2 é exemplo. Apague, preencha uma pessoa por linha, copie só as linhas de dados e cole na tabela do app."],
    ["日付 / Datas","年/月/日 (例 2026/12/01) | ano/mês/dia (ex.: 2026/12/01)"],
@@ -1882,7 +1884,9 @@ function mSheets(){
    ["工場 / Fábrica","アプリの工場名と同じ表記 | Nome igual ao da lista de fábricas do app"],
    ["社宅・弁当 / Apartamento e Bentou","はい / いいえ (Sim / Não). 空欄可 | pode ficar em branco"],
    ["通勤 / Transporte","車, バイク, 原付, 自転車, その他 (Carro, Moto, Gentsuki, Bicicleta, Outro)"],
-   ["在留期限 / Zairyu vence","任意 | opcional"]]}];
+   ["在留期限 / Zairyu vence","任意 | opcional"],
+   ["車の書類 / Documentos do carro","自賠責・車検・任意保険・免許の期限(年/月/日)。車・バイクの人だけ。原付は車検なし。空欄可(空欄は「書類未提出」のお知らせになります) | Vencimentos de seguro obrigatório, shaken, seguro voluntário e carteira (ano/mês/dia). Só para quem vem de carro ou moto; gentsuki não tem shaken. Em branco = lembrete de documento pendente"],
+   ["列の順番 / Ordem das colunas","ヘッダー行は除き、データ行をそのままコピーして貼り付けてください | Copie só as linhas de dados, sem o cabeçalho, na ordem das colunas"]]}];
 }
 $("pop").addEventListener("click",async function(e){
   var b=e.target.closest("button[data-mtpl]");if(!b)return;
