@@ -487,7 +487,8 @@ var MENU=[
  {c:"--c-a",t:["Solicitações","依頼","Requests"],s:["Cada item abre um formulário. Pedido com etapas, vai para Solicitações pendentes.","手順あり:依頼・記入中・提出済み。保留中の依頼へ。","Steps: Requested, Filling in, Delivered. Goes to Pending requests."],i:[
   [["Vale","前借り","Advance (vale)"],null,"b"],[["Pagamento em dinheiro","現金払い","Cash payment"],null,"pc"],[["Bentou","弁当","Bentou"],null,"n"],
   [["Documentos","書類","Documents"],["Pedidos do funcionário e documentos a cobrar","従業員の依頼と提出書類","Employee requests and documents to collect"],"k"],
-  [["Reparo do apartamento","住居の修理","Apartment repair"],null,"r"]]},
+  [["Reparo do apartamento","住居の修理","Apartment repair"],null,"r"],
+  [["Uniforme","制服","Uniform"],["Pedido de uniforme, com link para o controle de estoque","制服の依頼と在庫管理ページへのリンク","Uniform request, with a link to the stock control page"],"un"]]},
  {c:"--c-t",t:["Cadastro","登録","Records"],s:["Dados fixos do funcionário. Não aparece em Ocorrências do dia.","従業員の基本情報。本日の出来事には表示されません。","Fixed employee data. Does not show in Today's occurrences."],i:[
   [["Atualizar cadastro de funcionário","従業員情報の更新","Update employee record"],["Puxa os dados do funcionário ativo para renovar documentos e informações","在籍者の情報を呼び出して書類・情報を更新","Pulls an active employee's data to renew documents and details"],"q"],
   [["Fábricas","工場","Factories"],["Adicionar ou remover da lista","一覧への追加と削除","Add or remove from the list"],"z"],
@@ -533,7 +534,8 @@ var FD={
  o:{t:["Acompanhamento","同行","Accompany"],who:"emp",time:"tat",dest:1},
  m:{t:["Mudança","引っ越し","Move"],who:"emp",time:null,city:1,tr:1,chk:"chkm",dl:"dm"},
  d:{t:["Demissão / pedido de demissão","退職・退職願","Leaving / resignation request"],who:"emp",time:null,why:1,ex:1},
- tf:{t:["Transferência de fábrica","工場間の異動","Factory transfer"]}
+ tf:{t:["Transferência de fábrica","工場間の異動","Factory transfer"]},
+ un:{t:["Uniforme","制服","Uniform"]}
 };
 var RS={
  f:[["Doença","病気","Illness"],["Assunto familiar","家庭の事情","Family matter"],["Sem aviso","連絡なし","No notice"]],
@@ -589,6 +591,7 @@ function pendAll(){
   var t=today(),out=[];
   PEND.forEach(function(p,i){out.push({n:p.n,r:p.r,d:p.d,ref:["p",i]})});
   PENDX.forEach(function(p,i){out.push({n:p.n,r:p.r,d:p.d,ref:["x",i]})});
+  UNI.forEach(function(u,i){if(u.ok||u.cx)return;var o=u.o?" · "+u.o:"";out.push({n:u.n,r:["Uniforme · pedido em "+dd(u.d)+o,"制服 · 依頼日 "+dd(u.d)+o,"Uniform · requested "+dd(u.d)+o],d:Math.max(0,Math.round((new Date(t)-new Date(u.d))/864e5)),ref:["u",i],fc:u.fc})});
   REP.forEach(function(v,i){if(!v.ok)out.push({n:v.n,r:[v.txt,v.txt,v.txt],d:Math.max(0,Math.round((new Date(t)-new Date(v.d))/864e5)),ref:["r",i]})});
   BENTO.forEach(function(v,i){if(!v.ok)out.push({n:v.n,r:["Bentou · início "+dd(v.s)+" · aguardando confirmação","弁当 · 開始 "+dd(v.s)+" · 確認待ち","Bentou · from "+dd(v.s)+" · awaiting confirmation"],d:Math.max(0,Math.round((new Date(t)-new Date(v.r))/864e5)),ref:["n",i]})});
   CASH.forEach(function(c,i){if(c.ok)return;var df=Math.round((new Date(c.d)-new Date(t))/864e5);if(df>7||df<-14)return;var x=dd(c.d)+(c.o?" · "+c.o:"");out.push({n:c.n,r:["Pagamento em dinheiro · "+x,"現金払い · "+x,"Cash payment · "+x],d:Math.max(0,-df),ref:["c",i]})});
@@ -1566,6 +1569,7 @@ function formHTML(){
   if(FORM==="c"||FORM==="q")return newEmpHTML();
   if(FORM==="z")return newFactHTML();
   if(FORM==="tf")return trfHTML();
+  if(FORM==="un")return uniHTML();
   if(FORM==="gy"||FORM==="gv"||FORM==="gb"||FORM==="ge"||FORM==="gi"||FORM==="gx"||FORM==="gd")return reportHTML();
   if(FORM==="u")return empHTML();
   if(FORM==="n")return bentoHTML();
@@ -1654,7 +1658,7 @@ function render0(){ageW();
 
   var nOn=FON.filter(Boolean).length,hvE=$("hv");if(nOn<2)HV="one";hvE.hidden=nOn<2;
   hvE.querySelectorAll("button").forEach(function(b){b.textContent=b.dataset.hv==="one"?["Só esta fábrica","この工場のみ","This factory"][L]:["Todas","すべて","All"][L];b.setAttribute("aria-pressed",String(b.dataset.hv===HV))});
-  var PA=pendAll().filter(function(p){return shOk(p.n)});
+  var PA=pendAll().filter(function(p){return shOk(p.n,p.fc)});
   $("d2").textContent=PA.length;
   $("pend").innerHTML=PA.length?groupRows(PA,function(p){return p.n},function(p){
     var col=p.d>=7?"--bad":p.d>=3?"--warn":"--muted";
@@ -1986,11 +1990,12 @@ $("pend").addEventListener("click",function(e){
   var b=e.target.closest("button[data-bx]");if(!b)return;
   var q=b.dataset.bx.split(":"),k=q[0],i=+q[1],it,prev;
   if(k==="p"||k==="x"){var arr=k==="p"?PEND:PENDX;it=arr.splice(i,1)[0];UNDO={txt:it.n,fn:function(){arr.splice(i,0,it)}}}
+  else if(k==="u"){it=UNI[i];prev=it.ok;it.ok=true;it.cd=today();it.cb=ME;UNDO={txt:it.n+" · "+["Uniforme","制服","Uniform"][L],fn:function(){it.ok=prev;delete it.cd;delete it.cb}}}
   else if(k==="c"){it=CASH[i];prev=it.ok;it.ok=true;UNDO={txt:it.n+" · "+dd(it.d),fn:function(){it.ok=prev}}}
   else if(k==="r"){it=REP[i];prev=it.ok;it.ok=true;UNDO={txt:it.n+" · "+it.txt,fn:function(){it.ok=prev}}}
   else if(k==="n"){it=BENTO[i];prev=it.ok;it.ok=true;UNDO={txt:"Bentou · "+it.n,fn:function(){it.ok=prev}}}
   else if(k==="v"){it=VALES[i];prev=it.st;it.st=prev===0?1:2;if(it.st===2)it.ent=today();UNDO={txt:it.n+" · "+yen(it.amt),fn:function(){it.st=prev;delete it.ent}}}
-  if(it&&it.n){var lt=(k==="p"||k==="x")?it.r:k==="c"?["Pagamento em dinheiro","現金払い","Cash payment"]:k==="r"?[it.txt,it.txt,it.txt]:k==="n"?["Bentou","弁当","Bentou"]:["Vale "+yen(it.amt),"前借 "+yen(it.amt),"Advance "+yen(it.amt)];
+  if(it&&it.n){var lt=(k==="p"||k==="x")?it.r:k==="u"?["Uniforme","制服","Uniform"]:k==="c"?["Pagamento em dinheiro","現金払い","Cash payment"]:k==="r"?[it.txt,it.txt,it.txt]:k==="n"?["Bentou","弁当","Bentou"]:["Vale "+yen(it.amt),"前借 "+yen(it.amt),"Advance "+yen(it.amt)];
     var lg=logRes(lt,it.n);if(UNDO){var f0=UNDO.fn;UNDO.fn=function(){f0();logDel(lg)}}}
   render();
 });
@@ -2225,7 +2230,7 @@ $("pop").addEventListener("submit",function(e){
 },true);
 /* ===== dados: salvamento privado por conta, com fila local ===== */
 var DENY=[];var CASH=[];
-var TANT={},LOG=[],TRF=[],ED=[],ME="",FON0=FON.slice();try{ME=localStorage.getItem("tr-me")||""}catch(x){}
+var MEP="",UNI=[],TANT={},LOG=[],TRF=[],ED=[],ME="",FON0=FON.slice();try{ME=localStorage.getItem("tr-me")||""}catch(x){}
 
 var KEYS={};
 [["EMP",function(){return EMP},function(v){EMP=v}],["EXD",function(){return EXD},function(v){EXD=v}],["EX",function(){return EX},function(v){EX=v}],
@@ -2235,7 +2240,7 @@ var KEYS={};
  ["YUKH",function(){return YUKH},function(v){YUKH=v}],["VALESH",function(){return VALESH},function(v){VALESH=v}],["VIS",function(){return VIS},function(v){VIS=v}],
  ["DISM",function(){return DISM},function(v){DISM=v}],["DENY",function(){return DENY},function(v){DENY=v}],["CASH",function(){return CASH},function(v){CASH=v}],
  ["EVT",function(){return EVT},function(v){EVT=v}],["DIC",function(){return DIC},function(v){DIC=v}],["FACT",function(){return FACT},function(v){FACT=v}],
- ["FON",function(){return FON0},function(v){FON0=v}],["TANT",function(){return TANT},function(v){TANT=v&&typeof v==="object"&&!Array.isArray(v)?v:{};meLoad()}],["LOG",function(){return LOG},function(v){LOG=v}],["TRF",function(){return TRF},function(v){TRF=v}],["FRM",function(){return FRM},function(v){FRM=v}],["FDEL",function(){return FDEL},function(v){FDEL=v}]
+ ["FON",function(){return FON0},function(v){FON0=v}],["TANT",function(){return TANT},function(v){TANT=v&&typeof v==="object"&&!Array.isArray(v)?v:{};if(ME&&!TANT[ME]&&MEP)TANT[ME]=JSON.parse(MEP);meLoad()}],["LOG",function(){return LOG},function(v){LOG=v}],["TRF",function(){return TRF},function(v){TRF=v}],["UNI",function(){return UNI},function(v){UNI=v}],["FRM",function(){return FRM},function(v){FRM=v}],["FDEL",function(){return FDEL},function(v){FDEL=v}]
 ].forEach(function(a){KEYS[a[0]]=[a[1],a[2]]});
 var KN=Object.keys(KEYS);
 var SY={db:null,uid:null,conn:"boot",dirty:{},last:{},def:{},rem:{},pend:{},fl:false,err:0,at:0,t:null,rt:null};
@@ -2251,7 +2256,7 @@ var STT={
 
 /* ===== tantousha: perfil por pessoa (fábricas que mostra e onde pode editar) ===== */
 function meLoad(){if(ME&&TANT[ME]){FON=(TANT[ME].on||[]).slice();ED=(TANT[ME].ed||[]).slice();while(FON.length<FACT.length)FON.push(false);while(ED.length<FACT.length)ED.push(false)}}
-function meSave(){if(!ME||!TANT[ME])return;var r={on:FON.slice(),ed:ED.slice()};if(JSON.stringify(TANT[ME])!==JSON.stringify(r))TANT[ME]=r}
+function meSave(){if(!ME||!TANT[ME])return;var r={on:FON.slice(),ed:ED.slice()};if(JSON.stringify(TANT[ME])!==JSON.stringify(r))TANT[ME]=r;MEP=JSON.stringify(TANT[ME])}
 function canEd(c){return c<0||!!ED[c]}
 function roNow(){return !ED[curFac()]}
 function coOf2(s,fc){
@@ -2431,16 +2436,66 @@ document.addEventListener("click",function(e){
   render();
 });
 
+/* ===== uniforme: pedido com link para o controle de estoque ===== */
+var UNIURL="https://goroyugengaisha-rgb.github.io/Estoque-de-Uniformes-/",UE=null,UC=null,UMSG=null,UL=false;
+function uniHTML(){
+  var e=UE!==null&&UNI[UE]&&!UNI[UE].cx?UNI[UE]:null,td=today();
+  var fcs=FACT.map(function(f,i){return i}).filter(function(i){return ED[i]}),fsel=e&&e.fc>=0?e.fc:(ED[curFac()]?curFac():fcs[0]);
+  var names=EMP.filter(function(n){return EXD[n]&&EXD[n].co===fsel});
+  var uok=function(u){return u.fc!==undefined&&u.fc>=0?u.fc===curFac():hvOk(u.n)};
+  var rows=UNI.map(function(u,i){return {u:u,i:i}}).filter(function(x){return uok(x.u)&&(!x.u.cx||x.u.cxd>=dayB(td,-30))&&(!x.u.ok||x.u.cd>=dayB(td,-30))}).sort(function(a,b){return a.u.d<b.u.d?1:a.u.d>b.u.d?-1:b.i-a.i}).map(function(x){
+    var u=x.u,i=x.i,st=u.cx?["Cancelado","取消","Cancelled"]:u.ok?["Concluído","完了","Done"]:["Em aberto","未完了","Open"];
+    return '<div class="vr"><div class="t"><b>'+esc(u.n)+'</b><small>'+(u.fc>=0?esc(facName(u.fc))+' · ':'')+dd(u.d)+(u.o?' · '+esc(u.o):'')+(u.by?' · '+esc(TX.by[L])+' '+esc(u.by):'')+'</small>'+
+      (UC===i?'<p class="ferr">'+esc(["Cancelar este pedido de uniforme?","この制服の依頼を取り消しますか?","Cancel this uniform request?"][L])+'</p><div class="fbar"><button class="fbtn" style="background:var(--bad);color:var(--on-bad)" type="button" data-uncy="'+i+'">'+esc(["Cancelar pedido","依頼を取り消す","Cancel request"][L])+'</button><button class="fbtn ghost" type="button" data-unn="1">'+esc(T.back[L])+'</button></div>':'')+'</div>'+
+      '<span class="pill" style="--c:var('+(u.cx?'--bad':u.ok?'--ok':'--warn')+')">'+esc(st[L])+'</span>'+
+      (!u.cx&&!u.ok&&UC!==i?'<span><button class="vun" type="button" data-unk="'+i+'">'+esc(["Concluir","完了","Done"][L])+'</button> <button class="vun" type="button" data-une="'+i+'">'+esc(T.pced[L])+'</button> <button class="vun" type="button" data-unc="'+i+'">'+esc(T.cancel[L])+'</button></span>':'')+'</div>';
+  }).join("");
+  return '<div class="form"><h3 class="ft">'+esc(FD.un.t[L])+'</h3>'+(UMSG?'<p class="fok">'+esc(UMSG[L])+'</p>':'')+
+   (UL?'<p class="fh"><a class="fbtn ghost" style="display:inline-block;text-decoration:none" href="'+UNIURL+'" target="_blank" rel="noopener noreferrer">'+esc(["Abrir o controle de uniformes","制服の在庫管理を開く","Open the uniform stock control"][L])+'</a></p>':'')+
+   '<p class="fh">'+esc(["Escolha a fábrica e um funcionário da lista, ou escreva qualquer outro nome. O botão azul registra o pedido em Pendências e abre o controle de uniformes.","工場を選び、一覧から従業員を選ぶか自由に名前を入力します。青いボタンで依頼を保留に登録し、制服の在庫管理を開きます。","Pick the factory and an employee from the list, or type any other name. The main button registers the request in Pending and opens the uniform control."][L])+'</p>'+
+   '<form id="unform">'+fld("un-c",T.co[L],'<select class="fi" id="un-c">'+fcs.map(function(i){return '<option value="'+i+'"'+(i===fsel?' selected':'')+'>'+esc(facName(i))+'</option>'}).join("")+'</select>')+fld("un-n",T.emp[L],'<input class="fi" id="un-n" list="un-l" autocomplete="off" value="'+esc(e?e.n:"")+'" required><datalist id="un-l">'+names.map(function(n){return '<option value="'+esc(n)+'"></option>'}).join("")+'</datalist>')+
+   fld("un-d",["Data do pedido","依頼日","Request date"][L],'<input class="fi" id="un-d" type="date" value="'+(e?e.d:td)+'" required>')+
+   fld("un-o",["Observação (tamanho, itens…)","備考(サイズ・品目など)","Note (size, items…)"][L],'<input class="fi" id="un-o" autocomplete="off" value="'+esc(e?e.o||"":"")+'">')+
+   '<p class="ferr" id="un-e" hidden></p>'+
+   '<div class="fbar">'+(e?'<button class="fbtn" type="submit">'+esc(T.pcsave[L])+'</button><button class="fbtn ghost" type="button" data-unn="1">'+esc(T.cancel[L])+'</button>':'<button class="fbtn" type="submit" data-unopen="1">'+esc(["Registrar e abrir o controle","登録して在庫管理を開く","Register and open the control"][L])+'</button><button class="fbtn ghost" type="submit">'+esc(["Só registrar","登録のみ","Register only"][L])+'</button><button class="fbtn ghost" type="button" data-back="1">'+esc(T.back[L])+'</button>')+'</div></form>'+
+   (rows?'<h4 class="vh">'+esc(["Pedidos de uniforme","制服の依頼一覧","Uniform requests"][L])+'</h4>'+rows:'')+'</div>';
+}
+document.addEventListener("submit",function(e){
+  if(!e.target||e.target.id!=="unform")return;
+  e.preventDefault();e.stopImmediatePropagation();
+  var n=$("un-n").value.trim().replace(/\s+/g," "),d=$("un-d").value,o=$("un-o").value.trim(),er=$("un-e"),u0=UE!==null&&UNI[UE]&&!UNI[UE].cx?UNI[UE]:null;
+  if(!n||!d){er.textContent=["Escreva o nome e a data do pedido.","名前と依頼日を入力してください。","Enter the name and the request date."][L];er.hidden=false;return}
+  var fc=+$("un-c").value;if(isNaN(fc)||!ED[fc]){er.textContent=TX.rob[L];er.hidden=false;return}
+  var go=!!(e.submitter&&e.submitter.dataset&&e.submitter.dataset.unopen);
+  if(go){try{window.open(UNIURL,"_blank","noopener,noreferrer")}catch(x){}}
+  UL=go;
+  if(u0){u0.n=n;u0.d=d;u0.o=o;u0.fc=fc;UMSG=["Pedido atualizado.","依頼を更新しました。","Request updated."];UE=null}
+  else{UNI.push({n:n,d:d,o:o,fc:fc,ok:false,cx:false,by:ME,at:today()});UMSG=go?["Pedido registrado em Pendências. Se o controle de uniformes não abriu, use o botão abaixo.","依頼を保留に登録しました。在庫管理が開かない場合は下のボタンを使ってください。","Request registered in Pending. If the uniform control did not open, use the button below."]:["Pedido registrado. Fica em Pendências até concluir.","依頼を登録しました。完了するまで保留に残ります。","Request registered. It stays in Pending until completed."]}
+  render();
+},true);
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("button[data-une],button[data-unc],button[data-uncy],button[data-unn],button[data-unk]");if(!b)return;
+  var d=b.dataset;UMSG=null;
+  if(d.une!==undefined){UE=+d.une;UC=null}
+  else if(d.unc!==undefined){UC=+d.unc;UE=null}
+  else if(d.uncy!==undefined){var u=UNI[+d.uncy];if(u){u.cx=true;u.cxd=today();UMSG=["Pedido cancelado.","依頼を取り消しました。","Request cancelled."]}UC=null}
+  else if(d.unk!==undefined){var v=UNI[+d.unk];if(v){v.ok=true;v.cd=today();v.cb=ME;logRes(["Uniforme","制服","Uniform"],v.n);UMSG=["Pedido concluído.","依頼を完了しました。","Request completed."]}}
+  else{UE=null;UC=null}
+  render();
+});
+document.addEventListener("change",function(e){if(!e.target||e.target.id!=="un-c")return;var c=+e.target.value,dl=$("un-l");if(dl)dl.innerHTML=EMP.filter(function(n){return EXD[n]&&EXD[n].co===c}).map(function(n){return '<option value="'+esc(n)+'"></option>'}).join("")});
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-f],[data-back],#home,#plus"))UL=false},true);
+
 /* ===== quem pode editar: bloqueio nas fábricas só visualizadas ===== */
-var WR={f:1,a:1,s:1,y:1,yt:1,c:1,cm:1,d:1,v:1,e:1,w:1,m:1,o:1,b:1,pc:1,n:1,k:1,r:1,q:1};
-var WB=["mgo","do","uo","bcs","bc","bu","bcz","ub","uv","ur","uy","ar","ay","ap","ye","yec","ydel","ydc","vdel","vdc","qd","qdc","oe","oec","odel","odc","pce","pcd","pcy","xup","rea","ve"];
+var WR={un:1,f:1,a:1,s:1,y:1,yt:1,c:1,cm:1,d:1,v:1,e:1,w:1,m:1,o:1,b:1,pc:1,n:1,k:1,r:1,q:1};
+var WB=["une","uncy","unk","mgo","do","uo","bcs","bc","bu","bcz","ub","uv","ur","uy","ar","ay","ap","ye","yec","ydel","ydc","vdel","vdc","qd","qdc","oe","oec","odel","odc","pce","pcd","pcy","xup","rea","ve"];
 function roApply(){
   var p=$("pop");if(!p||p.hidden||!FORM||!WR[FORM]||!roNow())return;
   var f=p.querySelector(".form");if(!f)return;
   if(!$("ro-b")){var m=document.createElement("p");m.id="ro-b";m.className="ferr";m.textContent=TX.ro[L];f.insertBefore(m,f.children[1]||null)}
   [].forEach.call(p.querySelectorAll('button[type=submit],button[data-mgo]'),function(b){b.disabled=true});
 }
-function itemCo(k,i){var a=k==="p"?PEND:k==="x"?PENDX:k==="c"?CASH:k==="r"?REP:k==="n"?BENTO:k==="v"?VALES:null;return a&&a[i]?coOf2(a[i].n):-1}
+function itemCo(k,i){var a=k==="p"?PEND:k==="x"?PENDX:k==="c"?CASH:k==="r"?REP:k==="n"?BENTO:k==="v"?VALES:k==="u"?UNI:null;return a&&a[i]?coOf2(a[i].n,a[i].fc):-1}
 function blockClick(e){e.preventDefault();e.stopImmediatePropagation();rtoast(TX.ro)}
 document.addEventListener("click",function(e){
   var t=e.target;if(!t.closest)return;
@@ -2482,7 +2537,7 @@ function meSetup(){
     [].forEach.call(d.querySelectorAll("select[data-ms]"),function(s){var i=+s.dataset.ms,v=s.value;on[i]=v!=="0";ed[i]=v==="2"});
     if(!n||!on.some(Boolean)){$("ms-e").hidden=false;return}
     ME=n;try{localStorage.setItem("tr-me",ME)}catch(x){}
-    TANT[ME]={on:on,ed:ed};meLoad();d.remove();render();
+    TANT[ME]={on:on,ed:ed};MEP=JSON.stringify(TANT[ME]);meLoad();d.remove();render();
   };
 }
 function meCheck(){if((!ME||!TANT[ME])&&(SY.conn==="ok"||SY.conn==="fail")&&!$("mset")&&!$("gset"))meSetup()}
