@@ -43,6 +43,10 @@ if(!window.claude){window.claude={use:function(n){
   --ok:#5fd596; --warn:#ffb257; --bad:#ff8a85; --on-bad:#2a0a09; color-scheme:dark}
 
 *{box-sizing:border-box}
+.squares.mini .sq[data-fos]{cursor:pointer;transition:box-shadow .15s}
+.squares.mini .sq[data-fos][aria-pressed="true"]{box-shadow:0 0 0 3px var(--c);transform:translateY(-1px)}
+.squares.mini .sq[data-fos]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
 .palpop{position:fixed;z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:10px;display:flex;flex-wrap:wrap;gap:10px;max-width:min(300px,calc(100vw - 24px))}
 .palpop button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
 .palpop button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
@@ -797,11 +801,15 @@ function fichaHTML(name){
       fact(T.fNext[L],ng?ddy(ng.d)+' · +'+ng.n+' '+esc(T.bdays[L])+' · '+esc(T.left[L])+' '+dl2+esc(T.days[L]):'—')+'</div>'+
       (yr?'<p class="dg" style="margin-top:12px">'+esc(T.fYreq[L])+'</p>'+yr:'');
   }
+  if(FOSN!==nm){FOS={f:0,a:0,s:0};FOSN=nm}
   var oc=OCC.filter(function(o){return o.n===nm&&eff(o)}).sort(function(a,b){return a.d<b.d?1:-1}),cnt={f:0,a:0,s:0};
-  oc.forEach(function(o){cnt[o.t]++});
+  oc.forEach(function(o){if(cnt[o.t]!==undefined)cnt[o.t]++});
+  var shown=oc.filter(function(o){return FOS[o.t]});
   h+='<h4 class="vh">'+esc(T.fOcc[L])+'</h4><div class="squares mini">'+
-    [["f","oF","--c-f"],["a","oA","--c-a"],["s","oS","--c-s"]].map(function(x){return '<div class="sq'+(cnt[x[0]]?'':' zero')+'" style="--c:var('+x[2]+')"><div class="n">'+cnt[x[0]]+'</div><div class="l">'+esc(T[x[1]][L])+'</div></div>'}).join('')+'</div>'+
-    (oc.length?oc.map(function(o){return '<div class="vr"><div class="t"><b>'+esc(FD[o.t].t[L])+'</b><small>'+ddy(o.d)+(o.time?' · '+esc(o.time):'')+(o.why?' · '+esc(o.why):'')+'</small></div><button class="vun" type="button" data-do="'+OCC.indexOf(o)+'">'+esc(T.undo[L])+'</button></div>'}).join(''):'<p class="fh">'+esc(T.fOccN[L])+'</p>');
+    [["f","oF","--c-f"],["a","oA","--c-a"],["s","oS","--c-s"]].map(function(x){return '<div class="sq'+(cnt[x[0]]?'':' zero')+'" role="button" tabindex="0" data-fos="'+x[0]+'" aria-pressed="'+(FOS[x[0]]?'true':'false')+'" style="--c:var('+x[2]+')"><div class="n">'+cnt[x[0]]+'</div><div class="l">'+esc(T[x[1]][L])+'</div></div>'}).join('')+'</div>'+
+    '<p class="fh" style="margin:6px 0">'+esc(["Toque em um quadro para ver os registros. Pode ativar mais de um.","枠をタップすると記録を表示します。複数選べます。","Tap a box to see its records. You can turn on more than one."][L])+'</p>'+
+    (shown.length?shown.map(function(o){return '<div class="vr"><div class="t"><b>'+esc(FD[o.t].t[L])+'</b><small>'+ddy(o.d)+(o.time?' · '+esc(o.time):'')+(o.why?' · '+esc(o.why):'')+'</small></div><button class="vun" type="button" data-do="'+OCC.indexOf(o)+'">'+esc(T.undo[L])+'</button></div>'}).join(''):(FOS.f||FOS.a||FOS.s?'<p class="fh">'+esc(T.fOccN[L])+'</p>':''))+
+    occChart(nm);
   var st=[T.stP,T.toDel,T.deliv];
   h+=rowsOr(T.fVales[L],VALES.map(function(v){return v.n===nm?'<div class="vr"><div class="t"><b>'+yen(v.amt)+'</b><small>'+dd(v.d)+'</small></div><span class="pill" style="--c:var('+(v.st===2?'--ok':v.st===1?'--warn':'--muted')+')">'+esc(st[v.st][L])+'</span></div>':''}).join(''));
   var bb=BENTO.filter(function(b){return b.n===nm})[0];
@@ -809,7 +817,8 @@ function fichaHTML(name){
   var dc=PENDX.map(function(p){return p.n===nm?'<div class="vr"><div class="t"><b>'+esc(p.r[L])+'</b></div><span class="pill" style="--c:var(--muted)">'+p.d+esc(T.days[L])+'</span></div>':''}).join('');
   h+=rowsOr(T.fDocs[L],dc);
   h+=rowsOr(T.fRep[L],REP.map(function(v){return v.n===nm?'<div class="vr"><div class="t"><b>'+esc(v.txt)+'</b><small>'+dd(v.d)+'</small></div>'+(v.ok?'<span class="pill" style="--c:var(--ok)">'+esc(T.stR[L])+'</span>':'<span class="pill" style="--c:var(--warn)">'+esc(T.stP[L])+'</span>')+'</div>':''}).join(''));
-  if(d.docs&&d.docs.length)h+=rowsOr(rt("nvdoc"),d.docs.map(function(x){return '<div class="vr dv"><div class="t"><b>'+esc(rt(x.k))+'</b><small>'+(x.d?esc(rt("nexp"))+' '+ddy(x.d):esc(rt("nmiss")))+'</small></div>'+(x.d?'':'<span class="pill" style="--c:var(--warn)">'+esc(rt("nmiss"))+'</span>')+'</div>'}).join(""));
+  var dl=[];if(!ex&&d.zc)dl.push({k:"zc",d:d.zc});if(d.docs)d.docs.forEach(function(x){dl.push(x)});
+  if(dl.length)h+=rowsOr(rt("nvdoc"),dl.map(docRow).join(""));
   return h;
 }
 function empHTML(){
@@ -880,7 +889,7 @@ t_gk:["Dados e backup","データとバックアップ","Data and backup"],vpar:
  vc:["Carro","車","Car"],vm:["Moto (acima de 50cc)","バイク(50cc超)","Motorbike (over 50cc)"],vg:["Gentsuki (原付, até 50cc)","原付(50cc以下)","Gentsuki (moped up to 50cc)"],vb:["Bicicleta","自転車","Bicycle"],vo:["Outro (trem, a pé…)","その他(電車・徒歩など)","Other (train, walking…)"],
  nvdh:["Vencimento de cada documento. Deixe em branco o que ainda não foi apresentado: vira lembrete para cobrar.","各書類の有効期限。未提出は空欄のままにすると、回収のお知らせになります。","Expiry date of each document. Leave blank what was not handed in yet: it becomes a reminder to collect it."],
  dsi:["Seguro obrigatório","自賠責保険","Compulsory insurance"],dsk:["Shakken (inspeção)","車検","Shaken (inspection)"],dsv:["Seguro voluntário","任意保険","Voluntary insurance"],dsl:["Carta de motorista","運転免許証","Driver's license"],dsb:["Seguro de bicicleta","自転車保険","Bicycle insurance"],
- nexp:["vence","期限","expires"],nmiss:["pendente","未提出","pending"],ntrn:["Transporte","通勤","Commute"],naptf:["Apartamento da empreiteira","会社の社宅","Agency apartment"],nyes:["Sim","はい","Yes"],nno:["Não","いいえ","No"],nvdoc:["Documentos do veículo","車両の書類","Vehicle documents"],
+ nexp:["vence","期限","expires"],nmiss:["pendente","未提出","pending"],ntrn:["Transporte","通勤","Commute"],naptf:["Apartamento da empreiteira","会社の社宅","Agency apartment"],nyes:["Sim","はい","Yes"],nno:["Não","いいえ","No"],nvdoc:["Documentos e validades","書類と期限","Documents and expiry dates"],
  nrm:["Conferir assinatura dos termos de mudança","引っ越し関連書類の署名を確認","Check signed moving terms"],nra:["Conferir assinatura dos termos de utilização do apartamento","社宅の利用規約の署名を確認","Check signed apartment-use terms"],nrv:["Cobrar documentos do veículo","車両書類を回収","Collect vehicle documents"],
  day1:["dia","日","day"],ylist:["Datas de yukyu","有給の日付","Yukyu dates"],vlist:["Vales no período","期間内の前借り","Vales in the period"],
  half:["meio dia","半日","half day"],
@@ -1756,6 +1765,39 @@ $("pop").addEventListener("change",function(e){var t=e.target,m;
   if(t.id==="f-a0")$("fin-wrap").hidden=!t.checked;
   if(t.id==="f-ox0")$("f-o0").hidden=!t.checked;
   if(t.id==="f-ox1")$("f-o1").hidden=!t.checked});
+
+var FOS={f:0,a:0,s:0},FOSN="";
+function docRow(x){
+  var t=today(),has=!!x.d,exp=has&&x.d<t,left=has?Math.round((new Date(x.d)-new Date(t))/864e5):0,soon=has&&!exp&&left<=30;
+  var col=exp?"--bad":soon?"--warn":has?"--ok":"--warn",
+      lab=exp?["Vencido","期限切れ","Expired"][L]:soon?["Vence em "+left+" dias","あと"+left+"日","Expires in "+left+" days"][L]:has?["Em dia","有効","Valid"][L]:rt("nmiss");
+  return '<div class="vr dv"><div class="t"><b'+(exp?' style="color:var(--bad)"':'')+'>'+esc(rt(x.k))+'</b><small'+(exp?' style="color:var(--bad)"':'')+'>'+(has?esc(rt("nexp"))+' '+ddy(x.d):esc(rt("nmiss")))+'</small></div><span class="pill" style="--c:var('+col+')">'+esc(lab)+'</span></div>';
+}
+function occChart(nm){
+  var yr=today().slice(0,4),M=[],i;for(i=0;i<12;i++)M.push({f:0,a:0,s:0});
+  OCC.forEach(function(o){if(o.n===nm&&eff(o)&&o.d.slice(0,4)===yr){var m=+o.d.slice(5,7)-1;if(M[m]&&M[m][o.t]!==undefined)M[m][o.t]++}});
+  var tot=M.map(function(m){return m.f+m.a+m.s}),mx=Math.max(3,Math.max.apply(null,tot)),W=360,H=160,pl=24,pr=6,pt=14,pb=24,cw=(W-pl-pr)/12,bw=cw*0.62,ph=H-pt-pb,sum=tot.reduce(function(a,b){return a+b},0);
+  var g='',y;
+  var step=mx<=6?1:mx<=12?2:Math.ceil(mx/5);
+  for(y=0;y<=mx;y+=step){var yy=pt+ph-(y/mx)*ph;g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)" stroke-width="1"/><text x="'+(pl-4)+'" y="'+(yy+3)+'" text-anchor="end" font-size="9" fill="var(--lbl)">'+y+'</text>'}
+  M.forEach(function(m,k){
+    var x=pl+k*cw+(cw-bw)/2,base=pt+ph,t=tot[k];
+    [["f","--c-f"],["a","--c-a"],["s","--c-s"]].forEach(function(c){var v=m[c[0]];if(!v)return;var h=v/mx*ph;base-=h;g+='<rect x="'+x.toFixed(1)+'" y="'+base.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="var('+c[1]+')"><title>'+esc(T[c[0]==="f"?"oF":c[0]==="a"?"oA":"oS"][L])+': '+v+'</title></rect>'});
+    if(t)g+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(base-3).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" fill="var(--val)">'+t+'</text>';
+    g+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="9" fill="var(--lbl)">'+(L===1?(k+1)+'月':["J","F","M","A","M","J","J","A","S","O","N","D"][k])+'</text>';
+  });
+  var leg=[["f","oF","--c-f"],["a","oA","--c-a"],["s","oS","--c-s"]].map(function(c){return '<span style="display:inline-flex;align-items:center;gap:5px;margin-right:12px"><i style="width:10px;height:10px;border-radius:3px;background:var('+c[2]+');display:inline-block"></i>'+esc(T[c[1]][L])+'</span>'}).join('');
+  return '<h4 class="vh" style="margin-top:16px">'+esc(["Ocorrências em ","出来事 ","Occurrences in "][L]+yr)+'</h4>'+
+    '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+esc(["Gráfico mensal de ocorrências em ","月別の出来事グラフ ","Monthly occurrences chart "][L]+yr+': '+sum)+'" style="max-width:520px;display:block">'+g+'</svg>'+
+    '<p class="fh" style="margin:4px 0 0">'+leg+(sum?'':esc(["Nenhuma ocorrência neste ano.","今年の出来事はありません。","No occurrences this year."][L]))+'</p>';
+}
+$("pop").addEventListener("click",function(e){
+  var q=e.target.closest&&e.target.closest("[data-fos]");if(!q||!$("ficha"))return;
+  FOS[q.dataset.fos]=FOS[q.dataset.fos]?0:1;var n=$("f-vname");$("ficha").innerHTML=fichaHTML(n?n.value:FOSN);
+});
+$("pop").addEventListener("keydown",function(e){
+  if(e.key!=="Enter"&&e.key!==" ")return;var q=e.target.closest&&e.target.closest("[data-fos]");if(!q)return;e.preventDefault();q.click();
+});
 $("pop").addEventListener("change",function(e){if(e.target.id==="f-vname"){$("ficha").innerHTML=fichaHTML(e.target.value);var pb=$("pdfb");if(pb)pb.hidden=!$("ficha").innerHTML}});
 $("pop").addEventListener("input",function(e){
   if(e.target.id!=="f-vname")return;
