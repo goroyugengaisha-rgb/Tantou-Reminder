@@ -796,9 +796,10 @@ function fichaHTML(name){
   if(!ex){
     var ng=nextGrant(d.s),dl2=ng?Math.round((new Date(ng.d)-new Date(today()))/864e5):0;
     var yr=YUK.map(function(v){return v.n===nm?'<div class="vr"><div class="t"><b>'+ddy(v.d)+'</b></div>'+(v.ok?'<span class="pill" style="--c:var(--ok)">'+esc(T.stA[L])+'</span>':'<span class="pill" style="--c:var(--warn)">'+esc(T.stP[L])+'</span>')+'</div>':''}).join('');
-    h+='<h4 class="vh">'+esc(T.fYk[L])+'</h4><div class="facts">'+fact(T.fBal[L],balNow(nm))+fact(T.fUsed[L],d.used)+
+    h+='<h4 class="vh">'+esc(T.fYk[L])+'</h4><div class="facts">'+fact(T.fBal[L],balNow(nm))+fact(T.fUsed[L],fmtN(usedNow(nm)))+
       fact(T.fExp[L],d.exp.d?d.exp.d+' '+esc(T.bdays[L])+' '+esc(T.fExpT[L])+' '+ddy(d.exp.date):esc(T.fNoExp[L]))+
       fact(T.fNext[L],ng?ddy(ng.d)+' · +'+ng.n+' '+esc(T.bdays[L])+' · '+esc(T.left[L])+' '+dl2+esc(T.days[L]):'—')+'</div>'+
+      '<p class="fh" style="margin:8px 0 0">'+esc(["Usado e saldo já contam os yukyus aprovados, inclusive os com data futura.","「取得済み」と「残日数」には、未来日付の承認済み有給も含まれます。","Used and balance already include approved yukyu, including future-dated ones."][L])+(futY(nm).length?' <b>'+esc(["Futuros já contados: ","計上済みの未来日: ","Future days counted: "][L])+futY(nm).map(ddy).join(', ')+'</b>':'')+'</p>'+
       (yr?'<p class="dg" style="margin-top:12px">'+esc(T.fYreq[L])+'</p>'+yr:'');
   }
   if(FOSN!==nm){FOS={f:0,a:0,s:0};FOSN=nm}
@@ -941,6 +942,8 @@ function barChart(months,series,fmt,title){
 var stP3=function(st){return [T.stP,T.toDel,T.deliv][st]};
 function pillS(txt,c){return '<span class="pill" style="--c:var('+c+')">'+esc(txt)+'</span>'}
 var YBD="2026-11-15";
+function usedNow(n){var d=EXD[n];if(!d)return 0;var bd=d.bd||YBD,u=d.used||0;YUKH.concat(YUK).forEach(function(v){if(v.n===n&&v.ok!==false&&v.d>bd)u+=(v.q||1)});return u}
+function futY(n){var t=today();return YUK.filter(function(v){return v.n===n&&v.ok!==false&&v.d>t}).map(function(v){return v.d}).sort()}
 function balNow(n){var d=EXD[n];if(!d)return 0;var bd=d.bd||YBD,t=today(),u=0;YUKH.concat(YUK).forEach(function(v){if(v.n===n&&v.ok!==false&&v.d>bd)u+=(v.q||1)});return Math.max(0,d.bal-u)}
 function ytBk(d){var Y=d.slice(0,4),m=+d.slice(5,7),a=Math.floor((m-1)/4)*4+1,e=a+3;return [Y+"-"+("0"+a).slice(-2)+"-01",Y+"-"+("0"+e).slice(-2)+"-"+(e===4?"30":"31"),a+"–"+e]}
 function ytGrant(s){var y=+s.slice(0,4),m=+s.slice(5,7)-1+6;y+=Math.floor(m/12);m=m%12;return y+"-"+("0"+(m+1)).slice(-2)+"-01"}
@@ -2795,7 +2798,7 @@ function dI(x){return x?ddy(x):""}
 function backupSheets(){
   var emp=[],docs=[],A=function(x){return Array.isArray(x)?x[0]:(x||"")};
   EMP.forEach(function(n){var d=EXD[n];if(!d)return;
-    emp.push([n,dI(d.b),d.g||"",dI(d.s),CO[d.co]||"",SHIFTS[d.sh]?SHIFTS[d.sh][0]:"",VTN[d.vt]||"",dI(d.zc),balNow(n),d.used,d.apt?"sim":"",BENTO.some(function(b){return b.n===n&&!b.c})?"sim":""]);
+    emp.push([n,dI(d.b),d.g||"",dI(d.s),CO[d.co]||"",SHIFTS[d.sh]?SHIFTS[d.sh][0]:"",VTN[d.vt]||"",dI(d.zc),balNow(n),usedNow(n),d.apt?"sim":"",BENTO.some(function(b){return b.n===n&&!b.c})?"sim":""]);
     (d.docs||[]).forEach(function(x){docs.push([n,RT[x.k]?RT[x.k][0]:x.k,dI(x.d)])});
     if(d.zc)docs.push([n,RT.zc[0],dI(d.zc)]);
   });
