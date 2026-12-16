@@ -942,7 +942,7 @@ function barChart(months,series,fmt,title){
 var stP3=function(st){return [T.stP,T.toDel,T.deliv][st]};
 function pillS(txt,c){return '<span class="pill" style="--c:var('+c+')">'+esc(txt)+'</span>'}
 var YBD="2026-11-15";
-function usedNow(n){var d=EXD[n];if(!d)return 0;var bd=d.bd||YBD,u=d.used||0;YUKH.concat(YUK).forEach(function(v){if(v.n===n&&v.ok!==false&&v.d>bd)u+=(v.q||1)});return u}
+function usedNow(n){var d=EXD[n];if(!d)return 0;var nx=ynx(n),g=nx?(+nx.d.slice(0,4)-1)+nx.d.slice(4):"",u=0,c=0;YUKH.concat(YUK).forEach(function(v){if(v.n===n&&!v.tr&&v.ok!==false&&(!g||v.d>=g)){u+=(v.q||1);c++}});return c?u:(d.used||0)}
 function futY(n){var t=today();return YUK.filter(function(v){return v.n===n&&v.ok!==false&&v.d>t}).map(function(v){return v.d}).sort()}
 function balNow(n){var d=EXD[n];if(!d)return 0;var bd=d.bd||YBD,t=today(),u=0;YUKH.concat(YUK).forEach(function(v){if(v.n===n&&v.ok!==false&&v.d>bd)u+=(v.q||1)});return Math.max(0,d.bal-u)}
 function ytBk(d){var Y=d.slice(0,4),m=+d.slice(5,7),a=Math.floor((m-1)/4)*4+1,e=a+3;return [Y+"-"+("0"+a).slice(-2)+"-01",Y+"-"+("0"+e).slice(-2)+"-"+(e===4?"30":"31"),a+"–"+e]}
