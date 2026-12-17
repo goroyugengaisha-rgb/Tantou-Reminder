@@ -977,7 +977,7 @@ function addYear(t){return (+t.slice(0,4)+1)+t.slice(4)}
 function balNow(n){return yInfo(n).bal}
 function ytBk(d){var Y=d.slice(0,4),m=+d.slice(5,7),a=Math.floor((m-1)/4)*4+1,e=a+3;return [Y+"-"+("0"+a).slice(-2)+"-01",Y+"-"+("0"+e).slice(-2)+"-"+(e===4?"30":"31"),a+"–"+e]}
 function ytGrant(s){var y=+s.slice(0,4),m=+s.slice(5,7)-1+6;y+=Math.floor(m/12);m=m%12;return y+"-"+("0"+(m+1)).slice(-2)+"-01"}
-RT.ybal2=["Corrigir saldo de yukyu (opcional)","有給残日数の修正(任意)","Correct yukyu balance (optional)"];RT.ybalh=["Preencha só se o saldo real de hoje for diferente do mostrado. O app passa a contar a partir de hoje (concessões, yukyus aprovados e vencimentos).","今日の実際の残日数が表示と違う場合のみ入力。今日以降の付与・取得・失効はここから自動計算します。","Fill in only if today's real balance differs from the one shown. The app counts from today on (grants, approved yukyu and expiry)."];RT.ycur=["atual:","現在:","now:"];RT.nmvd=["Data de entrada no apartamento (mudança)","入居日(引っ越し日)","Apartment move-in date"];RT.ntu=["Termo de uso do apartamento","社宅の利用規約","Apartment-use terms"];RT.ntm=["Termo de mudança","引っ越し関連書類","Moving terms"];RT.nsig=["Assinado","署名済み","Signed"];RT.npend=["Pendente","未署名","Pending"];
+RT.ybal2=["Corrigir saldo de yukyu (opcional)","有給残日数の修正(任意)","Correct yukyu balance (optional)"];RT.ybalh=["Preencha só se o saldo real de hoje for diferente do mostrado. O app passa a contar a partir de hoje (concessões, yukyus aprovados e vencimentos).","今日の実際の残日数が表示と違う場合のみ入力。今日以降の付与・取得・失効はここから自動計算します。","Fill in only if today's real balance differs from the one shown. The app counts from today on (grants, approved yukyu and expiry)."];RT.ycur=["atual:","現在:","now:"];RT.vdup=["Possível duplicado","重複の可能性","Possible duplicate"];RT.nmvd=["Data de entrada no apartamento (mudança)","入居日(引っ越し日)","Apartment move-in date"];RT.ntu=["Termo de uso do apartamento","社宅の利用規約","Apartment-use terms"];RT.ntm=["Termo de mudança","引っ越し関連書類","Moving terms"];RT.nsig=["Assinado","署名済み","Signed"];RT.npend=["Pendente","未署名","Pending"];
 RT.ynd=["Próximo yukyu em","次の付与日","Next yukyu grant"];RT.yng=["Dias a receber","付与日数","Days to receive"];
 function ynx(n){var d=EXD[n];if(!d||!d.s)return null;var t=today();for(var k=0;k<60;k++){var g=gdate(d.s,k);if(g>t)return {d:g,q:gq(k)}}return null}
 var YTD="";
@@ -1053,8 +1053,10 @@ function valeRes(){
   var h='<p class="dg">'+esc(rpLabel(P))+'</p><div class="facts">'+fact(rt("vtot"),yen(tot))+fact(rt("vcnt"),rows.length)+fact(T.deliv[L],yen(del))+fact(T.totP[L]+' / '+T.toDel[L],yen(tot-del))+'</div>';
   if(P.months.length>1)h+=barChart(P.months,[{name:rt("vtot"),c:"--c-a",v:sumBy(P,rows,function(r){return r.amt})}],function(v){return v>=1000?fmtN(Math.round(v/100)/10)+"k":String(Math.round(v))},rt("cvl"));
   h+='<h4 class="vh">'+esc(rt("vlist"))+'</h4>';
+  var dupc={};rows.forEach(function(r){var k=r.n+"|"+r.amt+"|"+String(r.d).slice(0,7);dupc[k]=(dupc[k]||0)+1});
   return h+(rows.length?rows.map(function(r){
-    return '<div class="vr"><div class="t"><b>'+ddy(r.d)+'</b><small>'+(RP.emp?'':esc(r.n)+' · ')+esc(stP3(r.st)[L])+(r.st===2&&r.ent?' '+ddy(r.ent):'')+(r.par||dmOf(r)?' · '+(r.par?esc(rt('vpar'))+' '+yen(r.par):'')+(r.par&&dmOf(r)?' · ':'')+(dmOf(r)?dmTxt(r):''):'')+'</small></div><span class="amt">'+yen(r.amt)+'</span></div>';
+    var vi=VALES.indexOf(r),vbtn=vi>=0?veBtn("V",vi):veBtn("H",VALESH.indexOf(r)),dk=dupc[r.n+"|"+r.amt+"|"+String(r.d).slice(0,7)]>1;
+    return '<div class="vr"><div class="t"><b>'+ddy(r.d)+'</b><small>'+(RP.emp?'':esc(r.n)+' · ')+esc(stP3(r.st)[L])+(r.st===2&&r.ent?' '+ddy(r.ent):'')+(r.par||dmOf(r)?' · '+(r.par?esc(rt('vpar'))+' '+yen(r.par):'')+(r.par&&dmOf(r)?' · ':'')+(dmOf(r)?dmTxt(r):''):'')+(dk?' · <b style="color:var(--warn)">'+esc(rt("vdup"))+'</b>':'')+' · '+vbtn+'</small></div><span class="amt">'+yen(r.amt)+'</span></div>';
   }).join(''):'<p class="fh">'+esc(rt("vn"))+'</p>');
 }
 function inoutRes(){
@@ -1789,8 +1791,8 @@ $("pop").addEventListener("click",function(e){var b=e.target.closest("button[dat
   if(b.dataset.ar!==undefined){REP[+b.dataset.ar].ok=true;logRes([REP[+b.dataset.ar].txt,REP[+b.dataset.ar].txt,REP[+b.dataset.ar].txt],REP[+b.dataset.ar].n);MSGB=false;render();return}
   if(b.dataset.ay!==undefined){var yi=+b.dataset.ay;YUK[yi].ok=true;var lgy=logRes(["Yukyu","有給","Yukyu"],YUK[yi].n);lgy.yk=YUK[yi].n+"|"+YUK[yi].d;WARN=WARN.filter(function(w){return w.k!=="y"+yi});MSGB=false;render();return}
   if(b.dataset.ap!==undefined){var vv=VALES[+b.dataset.ap];vv.st=Math.min(2,vv.st+1);if(vv.st===2)vv.ent=today();logRes(["Vale "+yen(vv.amt),"前借 "+yen(vv.amt),"Advance "+yen(vv.amt)],vv.n);MSGB=false;render();return}
-  if(b.dataset.ve!==undefined){var vq=b.dataset.ve.split(':');VE={a:vq[0],i:+vq[1]};MSGB=false;render();return}
-  if(b.dataset.vec!==undefined){VE=null;MSGB=false;render();return}
+  if(b.dataset.ve!==undefined){var vq=b.dataset.ve.split(':');VE={a:vq[0],i:+vq[1],back:FORM};FORM="b";MSGB=false;render();scrollTo({top:0});return}
+  if(b.dataset.vec!==undefined){var vb0=VE&&VE.back;VE=null;MSGB=false;if(vb0&&vb0!=="b")FORM=vb0;render();return}
   VE=null;YE=null;OE=null;OMSG=false;if(b.dataset.back!==undefined)REAG=null;
   BCX=-1;MMSG=null;FORM=b.dataset.f||null;SENT=false;SENTW=false;MSGB=false;FMSG=null;FCONF=null;if(FORM==="k")DT=0;if(FORM==="n")BT=0;render()});
 $("pop").addEventListener("change",function(e){var t=e.target;if(t.id==="f-x1"&&t.checked)$("f-x2").checked=false;if(t.id==="f-x2"&&t.checked)$("f-x1").checked=false});
@@ -1873,7 +1875,7 @@ $("pop").addEventListener("submit",function(e){e.preventDefault();
     var ve=(VE.a==="H"?VALESH:VALES)[VE.i],vp=+$("ve-par").value,vm=$("ve-dm").value;
     ve.amt=+$("ve-amt").value;ve.d=$("ve-d").value;if(vp>0)ve.par=vp;else delete ve.par;
     delete ve.pg;if(vm)ve.dm=vm;else delete ve.dm;
-    VE=null;MSGB="vsv";render();return;
+    var vb1=VE.back;VE=null;MSGB="vsv";if(vb1&&vb1!=="b"){FORM=vb1;MSGB=false}render();return;
   }
   if(e.target.id==="pcform"){
     var pn=$("pc-n").value.trim(),pd=$("pc-d").value,po=$("pc-o").value.trim();
@@ -2272,7 +2274,7 @@ $("pop").addEventListener("click",function(e){
   var arr=VE.a==="H"?VALESH:VALES,i=VE.i,v=arr[i];if(!v)return;
   arr.splice(i,1);
   UNDO={lbl:"vdok",txt:v.n+" · "+yen(v.amt),fn:function(){arr.splice(Math.min(i,arr.length),0,v)}};
-  VE=null;MSGB=false;render();scrollTo({top:0});
+  var vb2=VE.back;VE=null;MSGB=false;if(vb2&&vb2!=="b")FORM=vb2;render();scrollTo({top:0});
 });
 $("pop").addEventListener("click",function(e){
   var b=e.target.closest("button[data-qd],button[data-qdc],button[data-qdn]");if(!b||FORM!=="q")return;
