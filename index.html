@@ -792,7 +792,7 @@ function fichaHTML(name){
   var d=ex||EXD[nm],co=facName(d.co);
   var h='<div class="pcard"><div class="pnow">'+esc(nm)+'</div>'+(d.jp?'<p class="fh" style="margin:0;font-size:15px">'+esc(d.jp)+'</p>':'')+'<p class="fh" style="margin:2px 0 8px">'+esc(co)+'</p>'+
     (ex?'<span class="pill" style="--c:var(--muted)">'+esc(T.fEx[L])+'</span>'+(ex.xd?'<button class="vun" type="button" data-rea="'+esc(ex.n)+'" style="margin-left:8px">'+esc(T.rea[L])+'</button>':''):'<span class="pill" style="--c:var(--ok)">'+esc(T.fAct[L])+'</span>')+
-    '<div class="facts">'+fact(rt("age"),ageOf(d.b)+' '+esc(rt("yo"))+'<small style="font-weight:400;color:var(--muted)">'+ddy(d.b)+'</small>')+(d.kn?fact(rt("nkn"),esc(d.kn)):"")+(d.sec?fact(T.nsec[L].replace(/\s*[(（].*$/,""),esc(d.sec)):"")+fact(rt("gen"),esc(d.g?rt(d.g==="F"?"gF":"gM"):rt("gnone")))+fact(T.fSince[L],ddy(d.s))+fact(ex?T.fWorked[L]:T.fTen[L],esc(ten(d.s,ex&&ex.e)))+(d.sh!==undefined?fact(T.shift[L],esc(SHIFTS[d.sh][L]))+fact(rt("ntrn"),esc(rt(VT.filter(function(x){return x[0]===d.vt})[0][1])))+fact(rt("naptf"),esc(rt(d.apt?"nyes":"nno"))):'')+(ex?fact(T.fLeft[L],ddy(ex.e))+fact(T.why[L],esc(ex.r[L])):'')+'</div></div>';
+    '<div class="facts">'+fact(rt("age"),ageOf(d.b)+' '+esc(rt("yo"))+'<small style="font-weight:400;color:var(--muted)">'+ddy(d.b)+'</small>')+(d.kn?fact(rt("nkn"),esc(d.kn)):"")+(d.sec?fact(T.nsec[L].replace(/\s*[(（].*$/,""),esc(d.sec)):"")+fact(rt("gen"),esc(d.g?rt(d.g==="F"?"gF":"gM"):rt("gnone")))+fact(T.fSince[L],ddy(d.s))+fact(ex?T.fWorked[L]:T.fTen[L],esc(ten(d.s,ex&&ex.e)))+(d.sh!==undefined?fact(T.shift[L],esc(SHIFTS[d.sh][L]))+fact(rt("ntrn"),esc(rt(VT.filter(function(x){return x[0]===d.vt})[0][1])))+fact(rt("naptf"),esc(rt(d.apt?"nyes":"nno")))+termFacts(d):'')+(ex?fact(T.fLeft[L],ddy(ex.e))+fact(T.why[L],esc(ex.r[L])):'')+'</div></div>';
   if(!ex){
     var ng=nextGrant(d.s),dl2=ng?Math.round((new Date(ng.d)-new Date(today()))/864e5):0;
     var yr=YUK.map(function(v){return v.n===nm?'<div class="vr"><div class="t"><b>'+ddy(v.d)+'</b></div>'+(v.ok?'<span class="pill" style="--c:var(--ok)">'+esc(T.stA[L])+'</span>':'<span class="pill" style="--c:var(--warn)">'+esc(T.stP[L])+'</span>')+'</div>':''}).join('');
@@ -947,6 +947,7 @@ function futY(n){var t=today();return YUK.filter(function(v){return v.n===n&&v.o
 function balNow(n){var d=EXD[n];if(!d)return 0;var bd=d.bd||YBD,t=today(),u=0;YUKH.concat(YUK).forEach(function(v){if(v.n===n&&v.ok!==false&&v.d>bd)u+=(v.q||1)});return Math.max(0,d.bal-u)}
 function ytBk(d){var Y=d.slice(0,4),m=+d.slice(5,7),a=Math.floor((m-1)/4)*4+1,e=a+3;return [Y+"-"+("0"+a).slice(-2)+"-01",Y+"-"+("0"+e).slice(-2)+"-"+(e===4?"30":"31"),a+"–"+e]}
 function ytGrant(s){var y=+s.slice(0,4),m=+s.slice(5,7)-1+6;y+=Math.floor(m/12);m=m%12;return y+"-"+("0"+(m+1)).slice(-2)+"-01"}
+RT.nmvd=["Data de entrada no apartamento (mudança)","入居日(引っ越し日)","Apartment move-in date"];RT.ntu=["Termo de uso do apartamento","社宅の利用規約","Apartment-use terms"];RT.ntm=["Termo de mudança","引っ越し関連書類","Moving terms"];RT.nsig=["Assinado","署名済み","Signed"];RT.npend=["Pendente","未署名","Pending"];
 RT.ynd=["Próximo yukyu em","次の付与日","Next yukyu grant"];RT.yng=["Dias a receber","付与日数","Days to receive"];
 function ynx(n){var d=EXD[n];if(!d||!d.s)return null;var g=ytGrant(d.s),t=today(),k=0,tb=[10,11,12,14,16,18,20];while(k<60){var gd=(+g.slice(0,4)+k)+g.slice(4);if(gd>t)return {d:gd,q:tb[Math.min(k,6)]};k++}return null}
 var YTD="";
@@ -1317,7 +1318,7 @@ function fillEmp(n){
   if(FORM==="q"&&$("f-name"))$("f-name").value=n;
   var d=EXD[n],er=$("f-qerr");if(er)er.hidden=!!d||!n;var qw=$("qd-w");if(qw){qw.hidden=!d;$("qd-c").hidden=true;$("qd-b").hidden=false}if(!d)return;
   $("f-jp").value=d.jp||"";$("f-bd").value=d.b||"";if($("f-kn"))$("f-kn").value=d.kn||"";if($("f-sec"))$("f-sec").value=d.sec||"";$("f-gn").value=d.g||"";$("f-date").value=d.s||"";$("f-zc").value=d.zc||"";$("f-sh").value=String(d.sh||0);$("f-co").value=String(d.co);
-  $("f-apt").checked=!!d.apt;$("apt-w").hidden=!d.apt;$("f-aptc").checked=!!d.aptc;$("f-mv").checked=!!d.mv;$("mv-w").hidden=!d.mv;$("f-mvc").checked=!!d.mvc;
+  $("f-apt").checked=!!d.apt;$("apt-w").hidden=!d.apt;$("f-aptc").checked=!!d.aptc;$("f-mv").checked=!!d.mv;$("mv-w").hidden=!d.mv;$("f-mvc").checked=!!d.mvc;$("f-mvd").value=d.mvd||"";$("mvd-w").hidden=!(d.apt||d.mv);
   $("f-bn").checked=BENTO.some(function(b){return b.n===n});
   var vt=d.vt||"o";$("f-vt").value=vt;$("vd-c").hidden=!(vt==="c"||vt==="m"||vt==="g");$("vd-b").hidden=vt!=="b";$("vd-h").hidden=vt==="o";vsk(vt);
   ["dsi","dsk","dsv","dsl","dsb"].forEach(function(k){var e=$("f-v-"+k);if(e)e.value=""});
@@ -1362,7 +1363,7 @@ function newEmpHTML(){
    fld("f-zc",rt("zc")+" · "+rt("nexp"),'<input class="fi" id="f-zc" type="date">')+
    fld("f-sh",T.shift[L],'<select class="fi" id="f-sh" required>'+SHIFTS.map(function(o,i){return '<option value="'+i+'">'+esc(o[L])+'</option>'}).join("")+'</select>')+
    fld("f-co",T.co[L],'<select class="fi" id="f-co" required>'+FACT.map(function(f,i){return !ED[i]?"":'<option value="'+i+'"'+(i===curFac()?' selected':'')+'>'+esc(facName(i))+'</option>'}).join("")+'</select>')+
-   '<div class="chks" style="margin-top:14px">'+chk("f-apt","napt")+'<div id="apt-w" hidden>'+chk("f-aptc","naptc")+'</div>'+chk("f-mv","nmv")+'<div id="mv-w" hidden>'+chk("f-mvc","nmvc")+'</div>'+chk("f-bn","nbn")+'</div>'+
+   '<div class="chks" style="margin-top:14px">'+chk("f-apt","napt")+'<div id="apt-w" hidden>'+chk("f-aptc","naptc")+'</div>'+chk("f-mv","nmv")+'<div id="mv-w" hidden>'+chk("f-mvc","nmvc")+'</div>'+chk("f-bn","nbn")+'</div>'+'<div id="mvd-w" hidden>'+fld("f-mvd",rt("nmvd"),'<input class="fi" id="f-mvd" type="date">')+'</div>'+
    fld("f-vt",rt("nvh"),'<select class="fi" id="f-vt">'+VT.map(function(x,i){return '<option value="'+x[0]+'"'+(x[0]==="o"?' selected':'')+'>'+esc(rt(x[1]))+'</option>'}).join("")+'</select>')+
    '<div id="vd-c" hidden>'+dts(VDOC.c,"f-v-")+'</div><div id="vd-b" hidden>'+dts(VDOC.b,"f-v-")+'</div><p class="fh" id="vd-h" hidden>'+esc(rt("nvdh"))+'</p>'+
    '<div class="fbar"><button class="fbtn" type="submit">'+esc(T.reg[L])+'</button><button class="fbtn ghost" type="button" data-back="1">'+esc(T.cancel[L])+'</button></div>'+
@@ -1435,11 +1436,11 @@ function newEmpSubmit(){
   var apt=$("f-apt").checked,mv=$("f-mv").checked,docs=[];
   VDOC[vt]&&VDOC[vt].forEach(function(k){docs.push({k:k,d:$("f-v-"+k).value||null})});
   var ci=+$("f-co").value;if(isNaN(ci)||(!ED[ci]&&!(upd&&ci===EXD[nm].co)))ci=upd?EXD[nm].co:curFac();
-  var zc=$("f-zc").value||null,rec={jp:$("f-jp").value.trim(),kn:($("f-kn")?$("f-kn").value.trim():""),sec:($("f-sec")?$("f-sec").value.trim():""),zc:zc,b:$("f-bd").value,g:$("f-gn").value,s:st,co:ci,sh:sh,vt:vt,apt:apt,aptc:$("f-aptc").checked,mv:mv,mvc:$("f-mvc").checked,docs:docs};
+  var zc=$("f-zc").value||null,rec={jp:$("f-jp").value.trim(),kn:($("f-kn")?$("f-kn").value.trim():""),sec:($("f-sec")?$("f-sec").value.trim():""),zc:zc,b:$("f-bd").value,g:$("f-gn").value,s:st,co:ci,sh:sh,vt:vt,apt:apt,aptc:$("f-aptc").checked,mv:mv,mvc:$("f-mvc").checked,mvd:(apt||mv)?($("f-mvd").value||""):"",docs:docs};
   if(upd)Object.keys(rec).forEach(function(k){EXD[nm][k]=rec[k]});if(upd)delete EXD[nm].nd;
   else{rec.bal=0;rec.used=0;rec.exp={d:0};EXD[nm]=rec;EMP.push(nm);EMP.sort(function(a,b){return a.localeCompare(b)})}
   var n=upd?nm:nm+" · "+dd(st),add=function(k){WARN.unshift({t:[0,1,2].map(function(l){return RT[k][l]}),n:n,o:days});made++};
-  if(!upd){if(apt&&!rec.aptc)add("nra");if(mv&&!rec.mvc)add("nrm")}
+  if(!upd&&!rec.mvd){if(apt&&!rec.aptc)add("nra");if(mv&&!rec.mvc)add("nrm")}
   if(upd)WARN=WARN.filter(function(w){return !(w.dn===nm&&(w.dk==="zc"||docs.some(function(x){return x.k===w.dk})))});
   docs.concat(zc?[{k:"zc",d:zc}]:[]).forEach(function(x){if(!x.d)return;var o=Math.round((new Date(x.d)-new Date(t))/864e5);if(o<=30){WARN.unshift({t:RT.xw.slice(),n:[0,1,2].map(function(l){return nm+" · "+RT[x.k][l]}),o:o,show:20,keep:true,dn:nm,dk:x.k});made++}});
   var miss=docs.filter(function(x){return !x.d});
@@ -1764,12 +1765,19 @@ $("pop").addEventListener("change",function(e){var t=e.target;if(t.id==="f-x1"&&
 $("pop").addEventListener("change",function(e){var t=e.target,m;
   if(t.id==="f-apt")$("apt-w").hidden=!t.checked;
   if(t.id==="f-mv")$("mv-w").hidden=!t.checked;
+  if(t.id==="f-apt"||t.id==="f-mv")$("mvd-w").hidden=!($("f-apt").checked||$("f-mv").checked);
   if(t.id==="f-vt"){$("vd-c").hidden=!(t.value==="c"||t.value==="m"||t.value==="g");$("vd-b").hidden=t.value!=="b";$("vd-h").hidden=t.value==="o";vsk(t.value)}
   if(t.id==="f-a0")$("fin-wrap").hidden=!t.checked;
   if(t.id==="f-ox0")$("f-o0").hidden=!t.checked;
   if(t.id==="f-ox1")$("f-o1").hidden=!t.checked});
 
 var FOS={f:0,a:0,s:0},FOSN="";
+function termFacts(d){
+  if(!d.apt&&!d.mv)return "";
+  var late=d.mvd&&d.mvd<today();
+  var st=function(ok){return '<span style="color:var('+(ok?'--ok':late?'--bad':'--warn')+');font-weight:700">'+esc(rt(ok?"nsig":"npend"))+'</span>'};
+  return (d.mvd?fact(rt("nmvd"),ddy(d.mvd)):"")+(d.apt?fact(rt("ntu"),st(d.aptc)):"")+(d.mv?fact(rt("ntm"),st(d.mvc)):"");
+}
 function docRow(x){
   var t=today(),has=!!x.d,exp=has&&x.d<t,left=has?Math.round((new Date(x.d)-new Date(t))/864e5):0,soon=has&&!exp&&left<=30;
   var col=exp?"--bad":soon?"--warn":has?"--ok":"--warn",
@@ -2067,7 +2075,7 @@ $("warn").addEventListener("click",function(e){
   var before=WARN.slice(),yi=w.k&&w.k[0]==="y"?+w.k.slice(1):-1,yprev=yi>=0?YUK[yi].ok:null;
   if(yi>=0)YUK[yi].ok=true;
   WARN=WARN.filter(function(x){return x!==w});
-  var tk=w.dn?dtok(w.dn,w.dk):(w.mn?"miss|"+w.mn+"|"+w.ml:null);if(tk)DISM.push(tk);
+  var tk=w.dn?dtok(w.dn,w.dk):(w.mn?"miss|"+w.mn+"|"+w.ml:(w.tn?"term|"+w.tl:null));if(tk)DISM.push(tk);
   UNDO={txt:w.t[L],fn:function(){WARN=before;if(tk){var ti=DISM.indexOf(tk);if(ti>=0)DISM.splice(ti,1)}if(yi>=0)YUK[yi].ok=yprev}};
   var wn=String(Array.isArray(w.n)?w.n[0]:w.n),lg2=logRes(w.t,wn.split(" · ")[0]);if(yi>=0&&YUK[yi])lg2.yk=YUK[yi].n+"|"+YUK[yi].d;var f1=UNDO.fn;UNDO.fn=function(){f1();logDel(lg2)};
   render();
@@ -2290,6 +2298,26 @@ function ageW(){
     WARN.unshift({t:RT.nrv.slice(),n:[0,1,2].map(function(q){return n+" · "+(nd?["veículo e documentos","車両と書類","vehicle and documents"][q]:ks.map(function(k){return RT[k][q]}).join(", "))}),o:0,show:20,keep:true,mn:n,ml:want[n],c:t,o0:0});
   });
   WARN.forEach(function(w){if(w.mn){w.o=0;w.o0=0;w.c=t}});
+  // termos de uso e de mudança: calculados pela data de entrada no apartamento; somem quando marcados como assinados
+  (function(){
+    var wt={};
+    EMP.forEach(function(n){var d=EXD[n];if(!d||!d.mvd)return;
+      if(d.apt&&!d.aptc)wt[n+"|a|"+d.mvd]=1;
+      if(d.mv&&!d.mvc)wt[n+"|m|"+d.mvd]=1});
+    WARN=WARN.filter(function(w){
+      if(w.tn)return wt[w.tl]!==undefined;
+      if(!w.t)return true;
+      var isA=w.t[0]===RT.nra[0],isM=w.t[0]===RT.nrm[0];if(!isA&&!isM)return true;
+      var s=String(Array.isArray(w.n)?w.n[0]:w.n),k=s.indexOf(" · "),nm=k<0?s:s.slice(0,k),d=EXD[nm];if(!d)return true;
+      if(d.mvd)return false;
+      return isA?!d.aptc:!!(d.mv&&!d.mvc)});
+    Object.keys(wt).forEach(function(key){
+      var p=key.split("|"),n=p[0],a=p[1]==="a";
+      if(DISM.indexOf("term|"+key)>=0||WARN.some(function(w){return w.tl===key}))return;
+      var o=dayDiff(t,p[2]);
+      WARN.unshift({t:RT[a?"nra":"nrm"].slice(),n:[0,1,2].map(function(q){return n+" · "+["entrada no apto ","入居 ","apt entry "][q]+p[2].replace(/-/g,"/")}),o:o,show:10,keep:true,tn:1,tl:key,c:t,o0:o})});
+    WARN.forEach(function(w){if(w.tn){w.o=dayDiff(t,w.tl.split("|")[2]);w.o0=w.o;w.c=t}});
+  })();
 }
 /* ===== validação própria dos formulários (o aviso nativo do navegador some em alguns apps) ===== */
 var VM={req:["Preencha este campo.","この項目を入力してください。","Please fill in this field."],
