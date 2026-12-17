@@ -778,11 +778,7 @@ function ten(st,en){
   if(mo)parts.push(mo+(L===1?"か月":" "+(mo>1?T.moN[L]:T.mo1[L])));
   return parts.join(L===0?" e ":L===1?"":" ");
 }
-function nextGrant(st){
-  var a=new Date(st),t=new Date(today()),sched=[10,11,12,14,16,18,20];
-  for(var i=0;i<14;i++){var d=new Date(a);d.setMonth(d.getMonth()+6+12*i);if(d>t)return {d:isoOf(d),n:sched[Math.min(i,6)]}}
-  return null;
-}
+function nextGrant(st){var t=today();for(var i=0;i<60;i++){var g=gdate(st,i);if(g>t)return {d:g,n:gq(i)}}return null}
 function ageOf(b){var a=new Date(b),t=new Date(today()),y=t.getFullYear()-a.getFullYear();if(t.getMonth()<a.getMonth()||(t.getMonth()===a.getMonth()&&t.getDate()<a.getDate()))y--;return y}
 function fact(l,v){return '<div class="fact"><small>'+esc(l)+'</small><b>'+v+'</b></div>'}
 function rowsOr(h,rows){return '<h4 class="vh">'+esc(h)+'</h4>'+(rows||'<p class="fh">'+esc(T.fNada[L])+'</p>')}
@@ -794,11 +790,12 @@ function fichaHTML(name){
     (ex?'<span class="pill" style="--c:var(--muted)">'+esc(T.fEx[L])+'</span>'+(ex.xd?'<button class="vun" type="button" data-rea="'+esc(ex.n)+'" style="margin-left:8px">'+esc(T.rea[L])+'</button>':''):'<span class="pill" style="--c:var(--ok)">'+esc(T.fAct[L])+'</span>')+
     '<div class="facts">'+fact(rt("age"),ageOf(d.b)+' '+esc(rt("yo"))+'<small style="font-weight:400;color:var(--muted)">'+ddy(d.b)+'</small>')+(d.kn?fact(rt("nkn"),esc(d.kn)):"")+(d.sec?fact(T.nsec[L].replace(/\s*[(（].*$/,""),esc(d.sec)):"")+fact(rt("gen"),esc(d.g?rt(d.g==="F"?"gF":"gM"):rt("gnone")))+fact(T.fSince[L],ddy(d.s))+fact(ex?T.fWorked[L]:T.fTen[L],esc(ten(d.s,ex&&ex.e)))+(d.sh!==undefined?fact(T.shift[L],esc(SHIFTS[d.sh][L]))+fact(rt("ntrn"),esc(rt(VT.filter(function(x){return x[0]===d.vt})[0][1])))+fact(rt("naptf"),esc(rt(d.apt?"nyes":"nno")))+termFacts(d):'')+(ex?fact(T.fLeft[L],ddy(ex.e))+fact(T.why[L],esc(ex.r[L])):'')+'</div></div>';
   if(!ex){
-    var ng=nextGrant(d.s),dl2=ng?Math.round((new Date(ng.d)-new Date(today()))/864e5):0;
+    var yi=yInfo(nm),ng=nextGrant(d.s),dl2=ng?Math.round((new Date(ng.d)-new Date(today()))/864e5):0;
     var yr=YUK.map(function(v){return v.n===nm?'<div class="vr"><div class="t"><b>'+ddy(v.d)+'</b></div>'+(v.ok?'<span class="pill" style="--c:var(--ok)">'+esc(T.stA[L])+'</span>':'<span class="pill" style="--c:var(--warn)">'+esc(T.stP[L])+'</span>')+'</div>':''}).join('');
     h+='<h4 class="vh">'+esc(T.fYk[L])+'</h4><div class="facts">'+fact(T.fBal[L],balNow(nm))+fact(T.fUsed[L],fmtN(usedNow(nm)))+
-      fact(T.fExp[L],d.exp.d?d.exp.d+' '+esc(T.bdays[L])+' '+esc(T.fExpT[L])+' '+ddy(d.exp.date):esc(T.fNoExp[L]))+
+      fact(T.fExp[L],yi.nxt?fmtN(yi.nxt.d)+' '+esc(T.bdays[L])+' '+esc(T.fExpT[L])+' '+ddy(yi.nxt.date):esc(T.fNoExp[L]))+
       fact(T.fNext[L],ng?ddy(ng.d)+' · +'+ng.n+' '+esc(T.bdays[L])+' · '+esc(T.left[L])+' '+dl2+esc(T.days[L]):'—')+'</div>'+
+      lotsHTML(yi)+
       '<p class="fh" style="margin:8px 0 0">'+esc(["Usado e saldo já contam os yukyus aprovados, inclusive os com data futura.","「取得済み」と「残日数」には、未来日付の承認済み有給も含まれます。","Used and balance already include approved yukyu, including future-dated ones."][L])+(futY(nm).length?' <b>'+esc(["Futuros já contados: ","計上済みの未来日: ","Future days counted: "][L])+futY(nm).map(ddy).join(', ')+'</b>':'')+'</p>'+
       (yr?'<p class="dg" style="margin-top:12px">'+esc(T.fYreq[L])+'</p>'+yr:'');
   }
@@ -944,12 +941,45 @@ function pillS(txt,c){return '<span class="pill" style="--c:var('+c+')">'+esc(tx
 var YBD="2026-11-15";
 function usedNow(n){var d=EXD[n];if(!d)return 0;var nx=ynx(n),g=nx?(+nx.d.slice(0,4)-1)+nx.d.slice(4):"",u=0,c=0;YUKH.concat(YUK).forEach(function(v){if(v.n===n&&!v.tr&&v.ok!==false&&(!g||v.d>=g)){u+=(v.q||1);c++}});return c?u:(d.used||0)}
 function futY(n){var t=today();return YUK.filter(function(v){return v.n===n&&v.ok!==false&&v.d>t}).map(function(v){return v.d}).sort()}
-function balNow(n){var d=EXD[n];if(!d)return 0;var bd=d.bd||YBD,t=today(),u=0;YUKH.concat(YUK).forEach(function(v){if(v.n===n&&v.ok!==false&&v.d>bd)u+=(v.q||1)});return Math.max(0,d.bal-u)}
+var GTB=[10,11,12,14,16,18,20];
+function gq(k){return GTB[Math.min(k,6)]}
+function gdate(s0,k){var y=+s0.slice(0,4),m=+s0.slice(5,7)-1+6+12*k,dd=+s0.slice(8,10);y+=Math.floor(m/12);m=((m%12)+12)%12;var last=new Date(y,m+1,0).getDate();return y+"-"+("0"+(m+1)).slice(-2)+"-"+("0"+Math.min(dd,last)).slice(-2)}
+function gexp(g){var dd=+g.slice(8,10),m=g.slice(5,7);if(m==="02"&&dd===29)dd=28;return (+g.slice(0,4)+2)+"-"+m+"-"+("0"+dd).slice(-2)}
+/* Saldo = saldo-base (informado na data-base) + concessões exatas depois dela (6 meses após a entrada e a cada ano)
+   - yukyus aprovados (também os futuros) - dias que vencem 2 anos após cada concessão. Consumo: o lote mais antigo primeiro. */
+function yInfo(n){
+  var d=EXD[n];if(!d)return {bal:0,lots:[],nxt:null,flag:false};
+  var bd=d.bd||YBD,t=today(),lots=[],k,g;
+  if(d.s)for(k=0;k<40;k++){g=gdate(d.s,k);if(g>t)break;lots.push({k:k,g:g,q:gq(k),x:gexp(g),left:0,pre:g<=bd})}
+  var rest=Math.max(0,+d.bal||0),alive=lots.filter(function(l){return l.pre&&l.x>bd});
+  var extra=[];
+  if(d.exp&&d.exp.d>0&&d.exp.date){var e0=Math.min(rest,+d.exp.d),m0=alive.filter(function(l){return l.x===d.exp.date})[0];rest-=e0;
+    if(m0){m0.left=e0;alive=alive.filter(function(l){return l!==m0})}else extra.push({k:-1,g:"",q:e0,x:d.exp.date,left:e0,pre:true,syn:true})}
+  for(var i=alive.length-1;i>=0&&rest>0;i--){var a=Math.min(alive[i].q,rest);alive[i].left=a;rest-=a}
+  if(rest>0)extra.push({k:-2,g:"",q:rest,x:"9999-12-31",left:rest,pre:true,syn:true});
+  lots.forEach(function(l){if(!l.pre)l.left=l.q});
+  var all=lots.concat(extra),ev=[];
+  all.forEach(function(l){if(l.x>bd&&l.x<=t)ev.push({d:l.x,t:0,l:l})});
+  YUKH.concat(YUK).forEach(function(v){if(v.n===n&&v.ok!==false&&v.d>bd)ev.push({d:v.d,t:1,q:(v.q||1)})});
+  ev.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:a.t-b.t});
+  ev.forEach(function(e){
+    if(e.t===0){e.l.left=0;return}
+    var need=e.q,ref=e.d>t?t:e.d;
+    all.filter(function(l){return l.left>0&&l.x>ref&&(l.pre||l.g<=e.d)}).sort(function(a,b){return a.x<b.x?-1:a.x>b.x?1:0}).forEach(function(l){if(need<=0)return;var u=Math.min(l.left,need);l.left-=u;need-=u});
+  });
+  var live=all.filter(function(l){return l.x>t&&l.left>0}),bal=live.reduce(function(a,l){return a+l.left},0);
+  var nx=live.filter(function(l){return l.x<=addYear(t)}).sort(function(a,b){return a.x<b.x?-1:1})[0];
+  var newest=lots.length?lots[lots.length-1]:null,flag=false;
+  if(newest&&bal===0){flag=!YUKH.concat(YUK).some(function(v){return v.n===n&&v.ok!==false&&v.d>=newest.g})}
+  return {bal:Math.round(bal*100)/100,lots:all,nxt:nx?{d:nx.left,date:nx.x}:null,flag:flag,newest:newest};
+}
+function addYear(t){return (+t.slice(0,4)+1)+t.slice(4)}
+function balNow(n){return yInfo(n).bal}
 function ytBk(d){var Y=d.slice(0,4),m=+d.slice(5,7),a=Math.floor((m-1)/4)*4+1,e=a+3;return [Y+"-"+("0"+a).slice(-2)+"-01",Y+"-"+("0"+e).slice(-2)+"-"+(e===4?"30":"31"),a+"–"+e]}
 function ytGrant(s){var y=+s.slice(0,4),m=+s.slice(5,7)-1+6;y+=Math.floor(m/12);m=m%12;return y+"-"+("0"+(m+1)).slice(-2)+"-01"}
-RT.nmvd=["Data de entrada no apartamento (mudança)","入居日(引っ越し日)","Apartment move-in date"];RT.ntu=["Termo de uso do apartamento","社宅の利用規約","Apartment-use terms"];RT.ntm=["Termo de mudança","引っ越し関連書類","Moving terms"];RT.nsig=["Assinado","署名済み","Signed"];RT.npend=["Pendente","未署名","Pending"];
+RT.ybal2=["Corrigir saldo de yukyu (opcional)","有給残日数の修正(任意)","Correct yukyu balance (optional)"];RT.ybalh=["Preencha só se o saldo real de hoje for diferente do mostrado. O app passa a contar a partir de hoje (concessões, yukyus aprovados e vencimentos).","今日の実際の残日数が表示と違う場合のみ入力。今日以降の付与・取得・失効はここから自動計算します。","Fill in only if today's real balance differs from the one shown. The app counts from today on (grants, approved yukyu and expiry)."];RT.ycur=["atual:","現在:","now:"];RT.nmvd=["Data de entrada no apartamento (mudança)","入居日(引っ越し日)","Apartment move-in date"];RT.ntu=["Termo de uso do apartamento","社宅の利用規約","Apartment-use terms"];RT.ntm=["Termo de mudança","引っ越し関連書類","Moving terms"];RT.nsig=["Assinado","署名済み","Signed"];RT.npend=["Pendente","未署名","Pending"];
 RT.ynd=["Próximo yukyu em","次の付与日","Next yukyu grant"];RT.yng=["Dias a receber","付与日数","Days to receive"];
-function ynx(n){var d=EXD[n];if(!d||!d.s)return null;var g=ytGrant(d.s),t=today(),k=0,tb=[10,11,12,14,16,18,20];while(k<60){var gd=(+g.slice(0,4)+k)+g.slice(4);if(gd>t)return {d:gd,q:tb[Math.min(k,6)]};k++}return null}
+function ynx(n){var d=EXD[n];if(!d||!d.s)return null;var t=today();for(var k=0;k<60;k++){var g=gdate(d.s,k);if(g>t)return {d:g,q:gq(k)}}return null}
 var YTD="";
 function ytDt(){return YTD||(today().slice(0,4)+"-12-30")}
 function ytList(){var d=ytDt();return EMPF().filter(function(n){return EXD[n]&&EXD[n].s&&EXD[n].s<=d})}
@@ -1318,7 +1348,7 @@ function fillEmp(n){
   if(FORM==="q"&&$("f-name"))$("f-name").value=n;
   var d=EXD[n],er=$("f-qerr");if(er)er.hidden=!!d||!n;var qw=$("qd-w");if(qw){qw.hidden=!d;$("qd-c").hidden=true;$("qd-b").hidden=false}if(!d)return;
   $("f-jp").value=d.jp||"";$("f-bd").value=d.b||"";if($("f-kn"))$("f-kn").value=d.kn||"";if($("f-sec"))$("f-sec").value=d.sec||"";$("f-gn").value=d.g||"";$("f-date").value=d.s||"";$("f-zc").value=d.zc||"";$("f-sh").value=String(d.sh||0);$("f-co").value=String(d.co);
-  $("f-apt").checked=!!d.apt;$("apt-w").hidden=!d.apt;$("f-aptc").checked=!!d.aptc;$("f-mv").checked=!!d.mv;$("mv-w").hidden=!d.mv;$("f-mvc").checked=!!d.mvc;$("f-mvd").value=d.mvd||"";$("mvd-w").hidden=!(d.apt||d.mv);
+  $("f-apt").checked=!!d.apt;$("apt-w").hidden=!d.apt;$("f-aptc").checked=!!d.aptc;$("f-mv").checked=!!d.mv;$("mv-w").hidden=!d.mv;$("f-mvc").checked=!!d.mvc;$("f-mvd").value=d.mvd||"";if($("f-ybal")){$("f-ybal").value="";$("f-ybal").placeholder=rt("ycur")+" "+fmtN(balNow(n))}$("mvd-w").hidden=!(d.apt||d.mv);
   $("f-bn").checked=BENTO.some(function(b){return b.n===n});
   var vt=d.vt||"o";$("f-vt").value=vt;$("vd-c").hidden=!(vt==="c"||vt==="m"||vt==="g");$("vd-b").hidden=vt!=="b";$("vd-h").hidden=vt==="o";vsk(vt);
   ["dsi","dsk","dsv","dsl","dsb"].forEach(function(k){var e=$("f-v-"+k);if(e)e.value=""});
@@ -1364,6 +1394,7 @@ function newEmpHTML(){
    fld("f-sh",T.shift[L],'<select class="fi" id="f-sh" required>'+SHIFTS.map(function(o,i){return '<option value="'+i+'">'+esc(o[L])+'</option>'}).join("")+'</select>')+
    fld("f-co",T.co[L],'<select class="fi" id="f-co" required>'+FACT.map(function(f,i){return !ED[i]?"":'<option value="'+i+'"'+(i===curFac()?' selected':'')+'>'+esc(facName(i))+'</option>'}).join("")+'</select>')+
    '<div class="chks" style="margin-top:14px">'+chk("f-apt","napt")+'<div id="apt-w" hidden>'+chk("f-aptc","naptc")+'</div>'+chk("f-mv","nmv")+'<div id="mv-w" hidden>'+chk("f-mvc","nmvc")+'</div>'+chk("f-bn","nbn")+'</div>'+'<div id="mvd-w" hidden>'+fld("f-mvd",rt("nmvd"),'<input class="fi" id="f-mvd" type="date">')+'</div>'+
+   (FORM==="q"?fld("f-ybal",rt("ybal2"),'<input class="fi" id="f-ybal" type="number" step="0.5" min="0" inputmode="decimal" autocomplete="off">')+'<p class="fh">'+esc(rt("ybalh"))+'</p>':'')+
    fld("f-vt",rt("nvh"),'<select class="fi" id="f-vt">'+VT.map(function(x,i){return '<option value="'+x[0]+'"'+(x[0]==="o"?' selected':'')+'>'+esc(rt(x[1]))+'</option>'}).join("")+'</select>')+
    '<div id="vd-c" hidden>'+dts(VDOC.c,"f-v-")+'</div><div id="vd-b" hidden>'+dts(VDOC.b,"f-v-")+'</div><p class="fh" id="vd-h" hidden>'+esc(rt("nvdh"))+'</p>'+
    '<div class="fbar"><button class="fbtn" type="submit">'+esc(T.reg[L])+'</button><button class="fbtn ghost" type="button" data-back="1">'+esc(T.cancel[L])+'</button></div>'+
@@ -1437,7 +1468,8 @@ function newEmpSubmit(){
   VDOC[vt]&&VDOC[vt].forEach(function(k){docs.push({k:k,d:$("f-v-"+k).value||null})});
   var ci=+$("f-co").value;if(isNaN(ci)||(!ED[ci]&&!(upd&&ci===EXD[nm].co)))ci=upd?EXD[nm].co:curFac();
   var zc=$("f-zc").value||null,rec={jp:$("f-jp").value.trim(),kn:($("f-kn")?$("f-kn").value.trim():""),sec:($("f-sec")?$("f-sec").value.trim():""),zc:zc,b:$("f-bd").value,g:$("f-gn").value,s:st,co:ci,sh:sh,vt:vt,apt:apt,aptc:$("f-aptc").checked,mv:mv,mvc:$("f-mvc").checked,mvd:(apt||mv)?($("f-mvd").value||""):"",docs:docs};
-  if(upd)Object.keys(rec).forEach(function(k){EXD[nm][k]=rec[k]});if(upd)delete EXD[nm].nd;
+  if(upd)Object.keys(rec).forEach(function(k){EXD[nm][k]=rec[k]});
+  if(upd&&$("f-ybal")&&$("f-ybal").value.trim()!==""&&!isNaN(+$("f-ybal").value)){EXD[nm].bal=+$("f-ybal").value;EXD[nm].bd=today();EXD[nm].exp={d:0}}if(upd)delete EXD[nm].nd;
   else{rec.bal=0;rec.used=0;rec.exp={d:0};EXD[nm]=rec;EMP.push(nm);EMP.sort(function(a,b){return a.localeCompare(b)})}
   var n=upd?nm:nm+" · "+dd(st),add=function(k){WARN.unshift({t:[0,1,2].map(function(l){return RT[k][l]}),n:n,o:days});made++};
   if(!upd&&!rec.mvd){if(apt&&!rec.aptc)add("nra");if(mv&&!rec.mvc)add("nrm")}
@@ -1772,6 +1804,16 @@ $("pop").addEventListener("change",function(e){var t=e.target,m;
   if(t.id==="f-ox1")$("f-o1").hidden=!t.checked});
 
 var FOS={f:0,a:0,s:0},FOSN="";
+function lotsHTML(yi){
+  var ls=yi.lots.filter(function(l){return !l.syn}).slice(-3).reverse(),t=today(),h='';
+  if(yi.flag&&yi.newest)h+='<p class="fh" style="margin:10px 0 0;color:var(--warn);font-weight:700">'+esc(["Conferir: saldo 0, mas a concessão de "+yi.newest.q+" dias em "+yi.newest.g.replace(/-/g,"/")+" não tem nenhum yukyu registrado depois dela.","要確認:残日数0ですが、"+yi.newest.g.replace(/-/g,"/")+"の付与("+yi.newest.q+"日)以降の有給記録がありません。","Check: balance 0, but the "+yi.newest.q+"-day grant on "+yi.newest.g.replace(/-/g,"/")+" has no yukyu recorded after it."][L])+'</p>';
+  if(!ls.length)return h;
+  h+='<p class="dg" style="margin-top:12px">'+esc(["Concessões","付与履歴","Grants"][L])+'</p>';
+  return h+ls.map(function(l){
+    var gone=l.x<=t,st=gone?["Vencida","失効","Expired"][L]:l.pre?["Já no saldo-base","基準日の残高に含む","In base balance"][L]:["Somada ao saldo","残高に加算済み","Added to balance"][L],col=gone?"--muted":l.pre?"--muted":"--ok";
+    return '<div class="vr"><div class="t"><b>+'+l.q+' '+esc(T.bdays[L])+' · '+ddy(l.g)+'</b><small>'+esc(T.fExpT[L])+' '+ddy(l.x)+(gone?'':' · '+esc(["restam","残り","left"][L])+' '+fmtN(l.left))+'</small></div><span class="pill" style="--c:var('+col+')">'+esc(st)+'</span></div>';
+  }).join('');
+}
 function termFacts(d){
   if(!d.apt&&!d.mv)return "";
   var late=d.mvd&&d.mvd<today();
