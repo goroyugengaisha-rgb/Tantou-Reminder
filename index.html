@@ -2137,7 +2137,7 @@ $("plus").addEventListener("click",function(){
   render();
 });
 $("lang").addEventListener("click",function(e){var b=e.target.closest("button[data-l]");if(b){L=+b.dataset.l;render();try{localStorage.setItem("tr-l",L)}catch(x){}}});
-$("co").addEventListener("change",function(){render()});
+$("co").addEventListener("change",function(){UNDO=null;render()});
 var HV="one";try{var hv0=localStorage.getItem("tr-hv");if(hv0==="all"||hv0==="one")HV=hv0}catch(x){}
 function hvOk(n){var c=coOf(n);return c<0||c===curFac()}
 $("hv").addEventListener("click",function(e){var b=e.target.closest("button[data-hv]");if(!b)return;HV=b.dataset.hv;try{localStorage.setItem("tr-hv",HV)}catch(x){}render()});
