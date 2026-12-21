@@ -497,7 +497,8 @@ var MENU=[
   [["Vale","前借り","Advance (vale)"],null,"b"],[["Pagamento em dinheiro","現金払い","Cash payment"],null,"pc"],[["Bentou","弁当","Bentou"],null,"n"],
   [["Documentos","書類","Documents"],["Pedidos do funcionário e documentos a cobrar","従業員の依頼と提出書類","Employee requests and documents to collect"],"k"],
   [["Reparo do apartamento","住居の修理","Apartment repair"],null,"r"],
-  [["Uniforme","制服","Uniform"],["Pedido de uniforme, com link para o controle de estoque","制服の依頼と在庫管理ページへのリンク","Uniform request, with a link to the stock control page"],"un"]]},
+  [["Uniforme","制服","Uniform"],["Pedido de uniforme, com link para o controle de estoque","制服の依頼と在庫管理ページへのリンク","Uniform request, with a link to the stock control page"],"un"],
+  [["Outros","その他","Other"],["Pedido do jichou, kachou, hanchou ou outra tarefa, com nome, data e descrição","班長・課長などからの依頼やその他の用事(名前・日付・内容)","Request from a jichou, kachou, hanchou or any other task, with name, date and description"],"ot"]]},
  {c:"--c-t",t:["Cadastro","登録","Records"],s:["Dados fixos do funcionário. Não aparece em Ocorrências do dia.","従業員の基本情報。本日の出来事には表示されません。","Fixed employee data. Does not show in Today's occurrences."],i:[
   [["Atualizar cadastro de funcionário","従業員情報の更新","Update employee record"],["Puxa os dados do funcionário ativo para renovar documentos e informações","在籍者の情報を呼び出して書類・情報を更新","Pulls an active employee's data to renew documents and details"],"q"],
   [["Fábricas","工場","Factories"],["Adicionar ou remover da lista","一覧への追加と削除","Add or remove from the list"],"z"],
@@ -544,7 +545,8 @@ var FD={
  m:{t:["Mudança","引っ越し","Move"],who:"emp",time:null,city:1,tr:1,chk:"chkm",dl:"dm"},
  d:{t:["Demissão / pedido de demissão","退職・退職願","Leaving / resignation request"],who:"emp",time:null,why:1,ex:1},
  tf:{t:["Transferência de fábrica","工場間の異動","Factory transfer"]},
- un:{t:["Uniforme","制服","Uniform"]}
+ un:{t:["Uniforme","制服","Uniform"]},
+ ot:{t:["Outros","その他","Other"]}
 };
 var RS={
  f:[["Doença","病気","Illness"],["Assunto familiar","家庭の事情","Family matter"],["Sem aviso","連絡なし","No notice"]],
@@ -601,6 +603,7 @@ function pendAll(){
   PEND.forEach(function(p,i){out.push({n:p.n,r:p.r,d:p.d,ref:["p",i]})});
   PENDX.forEach(function(p,i){out.push({n:p.n,r:p.r,d:p.d,ref:["x",i]})});
   UNI.forEach(function(u,i){if(u.ok||u.cx)return;var o=u.o?" · "+u.o:"";out.push({n:u.n,r:["Uniforme · pedido em "+dd(u.d)+o,"制服 · 依頼日 "+dd(u.d)+o,"Uniform · requested "+dd(u.d)+o],d:Math.max(0,Math.round((new Date(t)-new Date(u.d))/864e5)),ref:["u",i],fc:u.fc})});
+  OTR.forEach(function(u,i){if(u.ok||u.cx)return;var x=dd(u.d)+" · "+u.t;out.push({n:u.n,r:["Outros · "+x,"その他 · "+x,"Other · "+x],d:Math.max(0,Math.round((new Date(t)-new Date(u.d))/864e5)),ref:["t",i],fc:u.fc})});
   REP.forEach(function(v,i){if(!v.ok)out.push({n:v.n,r:[v.txt,v.txt,v.txt],d:Math.max(0,Math.round((new Date(t)-new Date(v.d))/864e5)),ref:["r",i]})});
   BENTO.forEach(function(v,i){if(!v.ok)out.push({n:v.n,r:["Bentou · início "+dd(v.s)+" · aguardando confirmação","弁当 · 開始 "+dd(v.s)+" · 確認待ち","Bentou · from "+dd(v.s)+" · awaiting confirmation"],d:Math.max(0,Math.round((new Date(t)-new Date(v.r))/864e5)),ref:["n",i]})});
   CASH.forEach(function(c,i){if(c.ok)return;var df=Math.round((new Date(c.d)-new Date(t))/864e5);if(df>7||df<-14)return;var x=dd(c.d)+(c.o?" · "+c.o:"");out.push({n:c.n,r:["Pagamento em dinheiro · "+x,"現金払い · "+x,"Cash payment · "+x],d:Math.max(0,-df),ref:["c",i]})});
@@ -1680,6 +1683,7 @@ function formHTML(){
   if(FORM==="z")return newFactHTML();
   if(FORM==="tf")return trfHTML();
   if(FORM==="un")return uniHTML();
+  if(FORM==="ot")return otrHTML();
   if(FORM==="gy"||FORM==="gv"||FORM==="gb"||FORM==="ge"||FORM==="gi"||FORM==="gx"||FORM==="gd")return reportHTML();
   if(FORM==="u")return empHTML();
   if(FORM==="n")return bentoHTML();
@@ -2152,12 +2156,13 @@ $("pend").addEventListener("click",function(e){
   var q=b.dataset.bx.split(":"),k=q[0],i=+q[1],it,prev;
   if(k==="p"||k==="x"){var arr=k==="p"?PEND:PENDX;it=arr.splice(i,1)[0];UNDO={txt:it.n,fn:function(){arr.splice(i,0,it)}}}
   else if(k==="u"){it=UNI[i];prev=it.ok;it.ok=true;it.cd=today();it.cb=ME;UNDO={txt:it.n+" · "+["Uniforme","制服","Uniform"][L],fn:function(){it.ok=prev;delete it.cd;delete it.cb}}}
+  else if(k==="t"){it=OTR[i];prev=it.ok;it.ok=true;it.cd=today();it.cb=ME;UNDO={txt:it.n+" · "+["Outros","その他","Other"][L],fn:function(){it.ok=prev;delete it.cd;delete it.cb}}}
   else if(k==="c"){it=CASH[i];prev=it.ok;it.ok=true;UNDO={txt:it.n+" · "+dd(it.d),fn:function(){it.ok=prev}}}
   else if(k==="r"){it=REP[i];prev=it.ok;it.ok=true;UNDO={txt:it.n+" · "+it.txt,fn:function(){it.ok=prev}}}
   else if(k==="n"){it=BENTO[i];prev=it.ok;it.ok=true;UNDO={txt:"Bentou · "+it.n,fn:function(){it.ok=prev}}}
   else if(k==="v"){it=VALES[i];prev=it.st;it.st=prev===0?1:2;if(it.st===2)it.ent=today();UNDO={txt:it.n+" · "+yen(it.amt),fn:function(){it.st=prev;delete it.ent}}}
-  if(it&&it.n){var lt=(k==="p"||k==="x")?it.r:k==="u"?["Uniforme","制服","Uniform"]:k==="c"?["Pagamento em dinheiro","現金払い","Cash payment"]:k==="r"?[it.txt,it.txt,it.txt]:k==="n"?["Bentou","弁当","Bentou"]:["Vale "+yen(it.amt),"前借 "+yen(it.amt),"Advance "+yen(it.amt)];
-    var lg=logRes(lt,it.n);if(UNDO){var f0=UNDO.fn;UNDO.fn=function(){f0();logDel(lg)}}}
+  if(it&&it.n){var lt=(k==="p"||k==="x")?it.r:k==="u"?["Uniforme","制服","Uniform"]:k==="t"?["Outros · "+it.t,"その他 · "+it.t,"Other · "+it.t]:k==="c"?["Pagamento em dinheiro","現金払い","Cash payment"]:k==="r"?[it.txt,it.txt,it.txt]:k==="n"?["Bentou","弁当","Bentou"]:["Vale "+yen(it.amt),"前借 "+yen(it.amt),"Advance "+yen(it.amt)];
+    var lg=logRes(lt,it.n);if(k==="t")lg.fc=it.fc;if(UNDO){var f0=UNDO.fn;UNDO.fn=function(){f0();logDel(lg)}}}
   render();
 });
 $("warn").addEventListener("click",function(e){
@@ -2473,7 +2478,7 @@ $("pop").addEventListener("submit",function(e){
 },true);
 /* ===== dados: salvamento privado por conta, com fila local ===== */
 var DENY=[];var CASH=[];
-var MEP="",UNI=[],TANT={},LOG=[],TRF=[],ED=[],ME="",FON0=FON.slice();try{ME=localStorage.getItem("tr-me")||""}catch(x){}
+var MEP="",UNI=[],OTR=[],TANT={},LOG=[],TRF=[],ED=[],ME="",FON0=FON.slice();try{ME=localStorage.getItem("tr-me")||""}catch(x){}
 
 var KEYS={};
 [["EMP",function(){return EMP},function(v){EMP=v}],["EXD",function(){return EXD},function(v){EXD=v}],["EX",function(){return EX},function(v){EX=v}],
@@ -2483,7 +2488,7 @@ var KEYS={};
  ["YUKH",function(){return YUKH},function(v){YUKH=v}],["VALESH",function(){return VALESH},function(v){VALESH=v}],["VIS",function(){return VIS},function(v){VIS=v}],
  ["DISM",function(){return DISM},function(v){DISM=v}],["DENY",function(){return DENY},function(v){DENY=v}],["CASH",function(){return CASH},function(v){CASH=v}],
  ["EVT",function(){return EVT},function(v){EVT=v}],["DIC",function(){return DIC},function(v){DIC=v}],["FACT",function(){return FACT},function(v){FACT=v}],
- ["FON",function(){return FON0},function(v){FON0=v}],["TANT",function(){return TANT},function(v){TANT=v&&typeof v==="object"&&!Array.isArray(v)?v:{};if(ME&&!TANT[ME]&&MEP)TANT[ME]=JSON.parse(MEP);meLoad()}],["LOG",function(){return LOG},function(v){LOG=v}],["RTN",function(){return RTN},function(v){RTN=v&&typeof v==="object"&&!Array.isArray(v)?v:{};if(!RTN.hd||typeof RTN.hd!=="object")RTN.hd={};if(!RTN.pt||typeof RTN.pt!=="object")RTN.pt={}}],["TRF",function(){return TRF},function(v){TRF=v}],["UNI",function(){return UNI},function(v){UNI=v}],["FRM",function(){return FRM},function(v){FRM=v}],["FDEL",function(){return FDEL},function(v){FDEL=v}]
+ ["FON",function(){return FON0},function(v){FON0=v}],["TANT",function(){return TANT},function(v){TANT=v&&typeof v==="object"&&!Array.isArray(v)?v:{};if(ME&&!TANT[ME]&&MEP)TANT[ME]=JSON.parse(MEP);meLoad()}],["LOG",function(){return LOG},function(v){LOG=v}],["RTN",function(){return RTN},function(v){RTN=v&&typeof v==="object"&&!Array.isArray(v)?v:{};if(!RTN.hd||typeof RTN.hd!=="object")RTN.hd={};if(!RTN.pt||typeof RTN.pt!=="object")RTN.pt={}}],["TRF",function(){return TRF},function(v){TRF=v}],["UNI",function(){return UNI},function(v){UNI=v}],["OTR",function(){return OTR},function(v){OTR=Array.isArray(v)?v:[]}],["FRM",function(){return FRM},function(v){FRM=v}],["FDEL",function(){return FDEL},function(v){FDEL=v}]
 ].forEach(function(a){KEYS[a[0]]=[a[1],a[2]]});
 var KN=Object.keys(KEYS);
 var SY={db:null,uid:null,conn:"boot",dirty:{},last:{},def:{},rem:{},pend:{},fl:false,err:0,at:0,t:null,rt:null};
@@ -2741,16 +2746,62 @@ document.addEventListener("click",function(e){
 document.addEventListener("change",function(e){if(!e.target||e.target.id!=="un-c")return;var c=+e.target.value,dl=$("un-l");if(dl)dl.innerHTML=EMP.filter(function(n){return EXD[n]&&EXD[n].co===c}).map(function(n){return '<option value="'+esc(n)+'"></option>'}).join("")});
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-f],[data-back],#home,#plus"))UL=false},true);
 
+/* ===== Solicitações > Outros: pedido livre (jichou, kachou, hanchou, funcionário...) ===== */
+var OTE=null,OTC=null,OTMSG=null;
+function otNames(fc){var a=EMP.filter(function(n){return EXD[n]&&EXD[n].co===fc}),b=EX.filter(function(x){return x.co===fc}).map(function(x){return x.n}).filter(function(n,i,r){return a.indexOf(n)<0&&r.indexOf(n)===i});return a.concat(b)}
+function otrHTML(){
+  var e=OTE!==null&&OTR[OTE]&&!OTR[OTE].cx?OTR[OTE]:null,td=today();
+  var fcs=FACT.map(function(f,i){return i}).filter(function(i){return ED[i]&&!FDEL[i]}),fsel=e&&e.fc>=0?e.fc:(ED[curFac()]?curFac():fcs[0]);
+  var rows=OTR.map(function(u,i){return {u:u,i:i}}).filter(function(x){var u=x.u;return u.fc===curFac()&&(!u.cx||u.cxd>=dayB(td,-30))&&(!u.ok||u.cd>=dayB(td,-30))}).sort(function(a,b){return a.u.d<b.u.d?1:a.u.d>b.u.d?-1:b.i-a.i}).map(function(x){
+    var u=x.u,i=x.i,st=u.cx?["Cancelado","取消","Cancelled"]:u.ok?["Concluído","完了","Done"]:["Em aberto","未完了","Open"];
+    return '<div class="vr"><div class="t"><b>'+esc(u.n)+'</b><small>'+dd(u.d)+' · '+esc(u.t)+(u.by?' · '+esc(TX.by[L])+' '+esc(u.by):'')+'</small>'+
+      (OTC===i?'<p class="ferr">'+esc(["Cancelar este pedido?","この依頼を取り消しますか?","Cancel this request?"][L])+'</p><div class="fbar"><button class="fbtn" style="background:var(--bad);color:var(--on-bad)" type="button" data-otcy="'+i+'">'+esc(["Cancelar pedido","依頼を取り消す","Cancel request"][L])+'</button><button class="fbtn ghost" type="button" data-otn="1">'+esc(["Voltar","戻る","Back"][L])+'</button></div>':'')+'</div>'+
+      '<span class="pill" style="--c:var('+(u.cx?'--bad':u.ok?'--ok':'--warn')+')">'+esc(st[L])+'</span>'+
+      (!u.cx&&!u.ok&&OTC!==i?'<span><button class="vun" type="button" data-otk="'+i+'">'+esc(["Concluir","完了","Done"][L])+'</button> <button class="vun" type="button" data-ote="'+i+'">'+esc(T.pced[L])+'</button> <button class="vun" type="button" data-otc="'+i+'">'+esc(T.cancel[L])+'</button></span>':'')+'</div>';
+  }).join("");
+  return '<div class="form"><h3 class="ft">'+esc(FD.ot.t[L])+'</h3>'+(OTMSG?'<p class="fok">'+esc(OTMSG[L])+'</p>':'')+
+   '<p class="fh">'+esc(["Escolha o nome na lista (ativos e ex-funcionários) ou escreva livremente, por exemplo o jichou, kachou ou hanchou que fez o pedido. A fábrica define onde o pedido aparece.","一覧(在籍者・退職者)から選ぶか、依頼した班長・課長などの名前を自由に入力できます。工場は表示先を決めます。","Pick a name from the list (current and former employees) or type any name, for example the jichou, kachou or hanchou who made the request. The factory decides where the request shows."][L])+'</p>'+
+   '<form id="otform">'+fld("ot-c",T.co[L],'<select class="fi" id="ot-c">'+fcs.map(function(i){return '<option value="'+i+'"'+(i===fsel?' selected':'')+'>'+esc(facName(i))+'</option>'}).join("")+'</select>')+
+   fld("ot-n",["Nome","名前","Name"][L],'<input class="fi" id="ot-n" list="ot-l" autocomplete="off" value="'+esc(e?e.n:"")+'" required><datalist id="ot-l">'+otNames(fsel).map(function(n){return '<option value="'+esc(n)+'"></option>'}).join("")+'</datalist>')+
+   fld("ot-d",["Data","日付","Date"][L],'<input class="fi" id="ot-d" type="date" value="'+(e?e.d:td)+'" required>')+
+   fld("ot-t",["Tarefa ou solicitação","用事・依頼内容","Task or request"][L],'<textarea class="fi" id="ot-t" rows="3" required>'+esc(e?e.t:"")+'</textarea>')+
+   '<p class="ferr" id="ot-e" hidden></p>'+
+   '<div class="fbar"><button class="fbtn" type="submit">'+esc(e?T.pcsave[L]:["Registrar","登録","Register"][L])+'</button>'+(e?'<button class="fbtn ghost" type="button" data-otn="1">'+esc(T.cancel[L])+'</button>':'')+'</div></form>'+
+   (rows?'<h4 class="vh">'+esc(["Pedidos registrados","登録済みの依頼","Registered requests"][L])+'</h4>'+rows:'')+'</div>';
+}
+document.addEventListener("submit",function(e){
+  if(!e.target||e.target.id!=="otform")return;
+  e.preventDefault();e.stopImmediatePropagation();
+  var n=$("ot-n").value.trim().replace(/\s+/g," "),d=$("ot-d").value,t=$("ot-t").value.trim(),er=$("ot-e"),u0=OTE!==null&&OTR[OTE]&&!OTR[OTE].cx?OTR[OTE]:null;
+  if(!n||!d||!t){er.textContent=["Preencha o nome, a data e a tarefa.","名前・日付・内容を入力してください。","Fill in the name, date and task."][L];er.hidden=false;return}
+  var fc=+$("ot-c").value;if(isNaN(fc)||!ED[fc]){er.textContent=TX.rob[L];er.hidden=false;return}
+  if(u0){u0.n=n;u0.d=d;u0.t=t;u0.fc=fc;OTMSG=["Pedido atualizado.","依頼を更新しました。","Request updated."];OTE=null}
+  else{OTR.push({n:n,d:d,t:t,fc:fc,ok:false,cx:false,by:ME,at:today()});OTMSG=["Registrado. Fica em Solicitações pendentes até você concluir.","登録しました。完了するまで保留中の依頼に表示されます。","Registered. It stays in Pending requests until you mark it done."]}
+  render();
+},true);
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("button[data-ote],button[data-otc],button[data-otcy],button[data-otn],button[data-otk]");if(!b)return;
+  var d=b.dataset;OTMSG=null;
+  if(d.ote!==undefined){OTE=+d.ote;OTC=null}
+  else if(d.otc!==undefined){OTC=+d.otc;OTE=null}
+  else if(d.otcy!==undefined){var u=OTR[+d.otcy];if(u){u.cx=true;u.cxd=today();OTMSG=["Pedido cancelado.","依頼を取り消しました。","Request cancelled."]}OTC=null}
+  else if(d.otk!==undefined){var v=OTR[+d.otk];if(v){v.ok=true;v.cd=today();v.cb=ME;var lg=logRes(["Outros · "+v.t,"その他 · "+v.t,"Other · "+v.t],v.n);lg.fc=v.fc;OTMSG=["Pedido concluído.","依頼を完了しました。","Request done."]}}
+  else{OTE=null;OTC=null}
+  render();
+});
+document.addEventListener("change",function(e){if(!e.target||e.target.id!=="ot-c")return;var dl=$("ot-l");if(dl)dl.innerHTML=otNames(+e.target.value).map(function(n){return '<option value="'+esc(n)+'"></option>'}).join("")});
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-f],[data-back],#home,#plus")){OTE=null;OTC=null;OTMSG=null}},true);
+
 /* ===== quem pode editar: bloqueio nas fábricas só visualizadas ===== */
-var WR={un:1,f:1,a:1,s:1,y:1,yt:1,c:1,cm:1,d:1,v:1,e:1,w:1,m:1,o:1,b:1,pc:1,n:1,k:1,r:1,q:1};
-var WB=["une","uncy","unk","mgo","do","uo","bcs","bc","bu","bcz","ub","uv","ur","uy","ar","ay","ap","ye","yec","ydel","ydc","vdel","vdc","qd","qdc","oe","oec","odel","odc","pce","pcd","pcy","xup","rea","ve"];
+var WR={ot:1,un:1,f:1,a:1,s:1,y:1,yt:1,c:1,cm:1,d:1,v:1,e:1,w:1,m:1,o:1,b:1,pc:1,n:1,k:1,r:1,q:1};
+var WB=["ote","otc","otcy","otk","une","uncy","unk","mgo","do","uo","bcs","bc","bu","bcz","ub","uv","ur","uy","ar","ay","ap","ye","yec","ydel","ydc","vdel","vdc","qd","qdc","oe","oec","odel","odc","pce","pcd","pcy","xup","rea","ve"];
 function roApply(){
   var p=$("pop");if(!p||p.hidden||!FORM||!WR[FORM]||!roNow())return;
   var f=p.querySelector(".form");if(!f)return;
   if(!$("ro-b")){var m=document.createElement("p");m.id="ro-b";m.className="ferr";m.textContent=TX.ro[L];f.insertBefore(m,f.children[1]||null)}
   [].forEach.call(p.querySelectorAll('button[type=submit],button[data-mgo]'),function(b){b.disabled=true});
 }
-function itemCo(k,i){var a=k==="p"?PEND:k==="x"?PENDX:k==="c"?CASH:k==="r"?REP:k==="n"?BENTO:k==="v"?VALES:k==="u"?UNI:null;return a&&a[i]?coOf2(a[i].n,a[i].fc):-1}
+function itemCo(k,i){var a=k==="p"?PEND:k==="x"?PENDX:k==="c"?CASH:k==="r"?REP:k==="n"?BENTO:k==="v"?VALES:k==="u"?UNI:k==="t"?OTR:null;return a&&a[i]?coOf2(a[i].n,a[i].fc):-1}
 function blockClick(e){e.preventDefault();e.stopImmediatePropagation();rtoast(TX.ro)}
 document.addEventListener("click",function(e){
   var t=e.target;if(!t.closest)return;
