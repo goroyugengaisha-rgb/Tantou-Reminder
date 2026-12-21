@@ -2582,7 +2582,13 @@ var GFIX={};
 var EXHD={};
 function exmerge(){EX.forEach(function(e){var s=EXHD[e.n];if(!s||e.xm)return;e.xm=1;s.split(",").forEach(function(x){var t=x[0],d="2026-"+x.slice(1,3)+"-"+x.slice(3);if(t==="Y")YUKH.push({n:e.n,d:d,q:1,why:""});else OCC.push({n:e.n,t:t.toLowerCase(),d:d,why:"",time:""})})})}
 T.rea=["Reativar","在籍に戻す","Reactivate"];
-function exsweep(){var t=today();Object.keys(EXD).forEach(function(n){var d=EXD[n];if(d&&d.out&&d.out.d<t){var x={n:n,b:d.b||"",g:d.g||"",s:d.s||"",e:d.out.d,r:d.out.r||["","",""],co:d.co,xd:d};delete d.out;EX.push(x);delete EXD[n];EMP=EMP.filter(function(m){return m!==n})}})}
+function exsweep(){var t=today();
+  /* ex-funcionário repetido (mesmo nome, entrada e saída): fica um só, de preferência o que guarda a ficha completa */
+  (function(){var best={};EX.forEach(function(x,i){var k=[x.n,x.s||"",x.e||""].join("|");if(best[k]===undefined||(x.xd&&!EX[best[k]].xd))best[k]=i});
+    if(Object.keys(best).length<EX.length)EX=EX.filter(function(x,i){return best[[x.n,x.s||"",x.e||""].join("|")]===i})})();
+  Object.keys(EXD).forEach(function(n){var d=EXD[n];if(d&&d.out&&d.out.d<t){
+    if(EX.some(function(q){return q.n===n&&(q.e||"")===d.out.d&&(q.s||"")===(d.s||"")})){delete EXD[n];EMP=EMP.filter(function(m){return m!==n});return}
+    var x={n:n,b:d.b||"",g:d.g||"",s:d.s||"",e:d.out.d,r:d.out.r||["","",""],co:d.co,xd:d};delete d.out;EX.push(x);delete EXD[n];EMP=EMP.filter(function(m){return m!==n})}})}
 document.addEventListener("click",function(e){var b=e.target.closest("button[data-rea]");if(!b)return;var i=-1;EX.forEach(function(x,k){if(i<0&&x.n===b.dataset.rea&&x.xd)i=k});if(i<0)return;var x=EX.splice(i,1)[0];EXD[x.n]=x.xd;if(EMP.indexOf(x.n)<0){EMP.push(x.n);EMP.sort(function(a,b){return a.toLowerCase()<b.toLowerCase()?-1:1})}render()});
 T.nsec=["Setor (opcional)","配属・班(任意)","Section (optional)"];
 var SECP={"組立":"Montagem","前工程":"Pré-processo"};
