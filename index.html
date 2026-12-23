@@ -1191,7 +1191,6 @@ function bpUI(){
   var w=$("bp-w");if(w)w.hidden=!on;
   var m=$("f-bpm")?$("f-bpm").value:"u";
   if($("bpz-w"))$("bpz-w").hidden=m!=="p";
-  if($("f-bpa"))$("f-bpa").required=on;if($("f-bpz"))$("f-bpz").required=on&&m==="p";
 }
 function bpBlockHTML(){
   return '<div id="bp-w" hidden>'+fld("f-bpm",rt("bpm"),'<select class="fi" id="f-bpm"><option value="u">'+esc(rt("bpu"))+'</option><option value="p">'+esc(rt("bpp"))+'</option></select>')+
