@@ -1055,7 +1055,7 @@ RT.nbk=["Bicicleta: de quem é","自転車の所有者","Bicycle: whose is it"];
 RT.bko=["Própria","本人の自転車","Own"];RT.bkv=["Empresa vende","会社が販売","Company sells"];RT.bke=["Empréstimo","貸与","Loan"];
 RT.nm250=["Moto acima de 250cc (tem shaken)","250cc超のバイク(車検あり)","Motorbike over 250cc (has shaken)"];
 RT.ncd=["Cobrar documentos do cadastro","登録書類を回収する","Collect registration documents"];
-RT.upd=["Atualizar","更新","Update"];
+RT.upd=["Atualizar","更新","Update"];RT.usol=["Solicitar","依頼する","Request"];RT.wun=["Solicitar o uniforme","制服を依頼する","Request the uniform"];
 RT.qconc=["Concluir","完了","Complete"];
 RT.qcq=["Ainda há documentos pendentes ou vencidos. Concluir mesmo assim? Eles continuam marcados em Documentos a vencer e na ficha do funcionário.","未提出・期限切れの書類が残っています。このまま完了しますか?「期限が近い書類」と個人票には残ります。","Some documents are still pending or expired. Complete anyway? They stay marked in Documents expiring and in the employee profile."];
 RT.qcy=["Concluir mesmo assim","このまま完了","Complete anyway"];
@@ -1096,6 +1096,11 @@ function qConfirmHTML(){
   var n=QCF;
   return '<div class="form" style="margin-top:14px"><p class="ferr">'+esc(rt("qcq"))+'</p><div class="fbar"><button class="fbtn" type="button" data-qcy="1">'+esc(rt("qcy"))+'</button><button class="fbtn ghost" type="button" data-qcb="1">'+esc(rt("icb"))+'</button></div></div>';
 }
+function uniOpen(w){
+  var n=w.un;openF("un");UE=null;UMSG=null;render();
+  var c=$("un-c");if(c&&EXD[n]&&EXD[n].co>=0){c.value=String(EXD[n].co);c.dispatchEvent(new Event("change",{bubbles:true}))}
+  var e=$("un-n");if(e)e.value=n;scrollTo({top:0});
+}
 function docUpdate(w){
   var n=w.dn||w.mn||w.cn;if(!EXD[n])return;
   openF("q");QW={n:n};render();
@@ -1113,6 +1118,41 @@ document.addEventListener("click",function(e){
 });
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-f],[data-back],#home,#plus")){QW=null;QCF=null}},true);
 var _fe=fillEmp;fillEmp=function(n){_fe(n);if(FORM==="q"&&EXD[n])dcLoad(n)};
+
+var IMOVURL="https://goroyugengaisha-rgb.github.io/apartamentos/";
+RT.xh=RT.xh;
+RT.xrk=["Funcionário quer o rishokuhyō?","離職票は必要ですか?","Does the employee want the rishokuhyō?"];
+RT.xrks=["Sim","はい","Yes"];RT.xrkn=["Não","いいえ","No"];
+RT.xlk=["Já retirou as coisas do armário","ロッカーの荷物は撤去済み","Already emptied the locker"];
+RT.xbk=["Já devolveu a bicicleta da empresa","会社の自転車は返却済み","Already returned the company bicycle"];
+RT.xad=["Data possível de saída do apartamento","退去予定日(社宅)","Possible apartment move-out date"];
+RT.xil=["Abrir o controle de imóveis","物件管理を開く","Open the property control"];
+RT.xhn=["Nada trava a saída: o que não estiver marcado vira lembrete em Pendências.","退職登録は止まりません。未確認の項目はお知らせに残ります。","Nothing blocks the exit: unchecked items become reminders."];
+RT.wrk=["Providenciar o rishokuhyō","離職票を手配する","Arrange the rishokuhyō"];
+RT.wlk=["Pedir para retirar as coisas do armário","ロッカーの荷物を撤去してもらう","Ask to empty the locker"];
+RT.wbk=["Recolher a bicicleta da empresa","会社の自転車を回収する","Collect the company bicycle"];
+RT.wap=["Registrar a saída no controle de imóveis","物件管理に退去を登録する","Register the move-out in the property control"];
+RT.wdc=["Solicitar os documentos pendentes","未提出の書類を請求する","Request the pending documents"];
+function exInfo(n){var d=EXD[n]||{};return {apt:!!d.apt,bike:d.bk==="e"}}
+function exBlockHTML(){
+  return '<div id="xb">'+
+   fld("f-xrk",rt("xrk"),'<select class="fi" id="f-xrk"><option value="0">'+esc(rt("xrkn"))+'</option><option value="1">'+esc(rt("xrks"))+'</option></select>')+
+   '<label class="chk" for="f-xlk"><input type="checkbox" id="f-xlk"><span>'+esc(rt("xlk"))+'</span></label>'+
+   '<div id="xb-b" hidden><label class="chk" for="f-xbk"><input type="checkbox" id="f-xbk"><span>'+esc(rt("xbk"))+'</span></label></div>'+
+   '<div id="xb-a" hidden>'+fld("f-xad",rt("xad"),'<input class="fi" id="f-xad" type="date">')+(IMOVURL?'<a class="sbtn" href="'+esc(IMOVURL)+'" target="_blank" rel="noopener">'+esc(rt("xil"))+'</a>':'')+'</div>'+
+   '<p class="fh">'+esc(rt("xhn"))+'</p></div>';
+}
+function exUI(){var n=$("f-name")?$("f-name").value.trim():"",i=exInfo(n);if($("xb-b"))$("xb-b").hidden=!i.bike;if($("xb-a"))$("xb-a").hidden=!i.apt}
+function exWarns(nm,dt,days){
+  var d=EXD[nm]||{},i=exInfo(nm),o=[],mk=function(k,extra){WARN.unshift({t:RT[k].slice(),n:nm+" · "+dd(dt)+(extra||""),o:days})};
+  if($("f-xrk")&&$("f-xrk").value==="1")mk("wrk");
+  if($("f-xlk")&&!$("f-xlk").checked)mk("wlk");
+  if(i.bike&&$("f-xbk")&&!$("f-xbk").checked)mk("wbk");
+  if(i.apt){var ad=$("f-xad")&&$("f-xad").value;mk("wap",ad?" · "+dd(ad):"");if(ad)d.out.ad=ad}
+  var pend=[];(d.docs||[]).forEach(function(x){if(!x.d&&docOn(d,x))pend.push(x.k)});DC.forEach(function(k){if(d.dc&&d.dc[k]==="p")pend.push(k)});
+  if(pend.length)WARN.unshift({t:RT.wdc.slice(),n:[0,1,2].map(function(q){return nm+" · "+pend.map(function(k){return RT[k][q]}).join(", ")}),o:days});
+  if($("f-xrk"))d.out.rk=$("f-xrk").value==="1"?1:0;
+}
 RT.ybal2=["Corrigir saldo de yukyu (opcional)","有給残日数の修正(任意)","Correct yukyu balance (optional)"];RT.ybalh=["Preencha só se o saldo real de hoje for diferente do mostrado. O app passa a contar a partir de hoje (concessões, yukyus aprovados e vencimentos).","今日の実際の残日数が表示と違う場合のみ入力。今日以降の付与・取得・失効はここから自動計算します。","Fill in only if today's real balance differs from the one shown. The app counts from today on (grants, approved yukyu and expiry)."];RT.ycur=["atual:","現在:","now:"];RT.vdup=["Possível duplicado","重複の可能性","Possible duplicate"];RT.nmvd=["Data de entrada no apartamento (mudança)","入居日(引っ越し日)","Apartment move-in date"];RT.ntu=["Termo de uso do apartamento","社宅の利用規約","Apartment-use terms"];RT.ntm=["Termo de mudança","引っ越し関連書類","Moving terms"];RT.nsig=["Assinado","署名済み","Signed"];RT.npend=["Pendente","未署名","Pending"];
 RT.ynd=["Próximo yukyu em","次の付与日","Next yukyu grant"];RT.yng=["Dias a receber","付与日数","Days to receive"];
 function ynx(n){var d=EXD[n];if(!d||!d.s)return null;var t=today();for(var k=0;k<60;k++){var g=gdate(d.s,k);if(g>t)return {d:g,q:gq(k)}}return null}
@@ -1627,6 +1667,7 @@ function newEmpSubmit(){
   docs.concat(zc?[{k:"zc",d:zc}]:[]).forEach(function(x){if(!x.d)return;var o=Math.round((new Date(x.d)-new Date(t))/864e5);if(o<=30){WARN.unshift({t:RT.xw.slice(),n:[0,1,2].map(function(l){return nm+" · "+RT[x.k][l]}),o:o,show:20,keep:true,dn:nm,dk:x.k});made++}});
   var miss=docs.filter(function(x){return !x.d&&docOn(rec,x)});
   if(miss.length)made++;
+  if(!upd)WARN.unshift({t:RT.wun.slice(),n:nm+" · "+dd(st),o:(days||0),un:nm,c:t});
   var bn=$("f-bn").checked,hasB=BENTO.some(function(b){return b.n===nm});
   if(bn&&!hasB)BENTO.push({n:nm,s:st,c:null,ok:false,r:t});
   var nb=bn&&!hasB;
@@ -1796,7 +1837,7 @@ function formHTML(){
   if(d.dest)h+=fld("f-dest",T.dest[L],'<input class="fi" id="f-dest" list="dests" autocomplete="off" required placeholder="'+esc(T.desto[L])+'">'+dl("dests",DEST.map(function(o){return o[L]})));
   if(d.co)h+=fld("f-co",T.co[L],'<input class="fi" id="f-co" list="cos" autocomplete="off" value="'+esc(facName(curFac()))+'" required><datalist id="cos">'+FACT.map(function(f,i){return !ED[i]?"":'<option value="'+esc(facName(i))+'" label="'+esc(f[2])+'"></option>'}).join('')+'</datalist>'+'<div class="chips">'+FACT.map(function(f,k){return !ED[k]?"":'<button class="sbtn" type="button" data-fcp="'+k+'">'+esc(facName(k))+'</button>'}).join("")+'</div>');
   if(d.why)h+=fld("f-why",T.why[L],'<input class="fi" id="f-why" list="rs" autocomplete="off" required>'+dl("rs",RS[FORM].map(function(r){return r[L]})));
-  if(d.ex)h+='<div class="chks"><label class="chk" for="f-x1"><input type="checkbox" id="f-x1"><span>'+esc(T.x1[L])+'</span></label><label class="chk" for="f-x2"><input type="checkbox" id="f-x2"><span>'+esc(T.x2[L])+'</span></label></div><p class="fh">'+esc(T.x2h[L])+'</p>';
+  if(d.ex)h+='<div class="chks"><label class="chk" for="f-x1"><input type="checkbox" id="f-x1"><span>'+esc(T.x1[L])+'</span></label><label class="chk" for="f-x2"><input type="checkbox" id="f-x2"><span>'+esc(T.x2[L])+'</span></label></div><p class="fh">'+esc(T.x2h[L])+'</p>'+(FORM==="d"?exBlockHTML():"");
   if(d.chk)h+='<label class="chk" for="f-chk"><input type="checkbox" id="f-chk"><span>'+esc(T[d.chk][L])+'</span></label>'+(FORM==="w"?'<label class="chk" for="f-chk2"><input type="checkbox" id="f-chk2"><span>'+esc(T.chku[L])+'</span></label><label class="chk" for="f-chk3"><input type="checkbox" id="f-chk3"><span>'+esc(T.chkc[L])+'</span></label>':'')+'<p class="fh">'+esc(T[d.chk+"h"][L])+'</p>';
   return h+'<div class="fbar"><button class="fbtn" type="submit">'+esc(T.reg[L])+'</button><button class="fbtn ghost" type="button" data-back="1">'+esc(T.cancel[L])+'</button></div></form>'+("fas".indexOf(FORM)>=0?'<div class="form">'+occList(FORM)+'</div>':'')+("vewmod".indexOf(FORM)>=0?'<div class="form">'+evList(FORM)+'</div>':'');
 }
@@ -1866,7 +1907,7 @@ function render0(){ageW();
   var wrow=function(w,inP){
     var col=w.o<0?"--bad":w.o===0?"--warn":"--accent";
     var tag=w.o<0?T.over[L]+" "+(-w.o)+T.days[L]:w.o===0?"0"+T.days[L]:T.left[L]+" "+w.o+T.days[L];
-    return '<div class="row" style="--c:var('+col+')"><span class="dot"></span><div class="t"><b style="color:var(--c-a)">'+esc(w.t[L])+'</b><small>'+(function(s){var k=s.indexOf(" · ");return '<span style="color:var(--val);font-weight:700">'+esc(k<0?s:s.slice(0,k))+'</span>'+(k<0?'':esc(s.slice(k)))})(Array.isArray(w.n)?w.n[L]:w.n)+'</small><span class="pill">'+tag+'</span>'+(w.evm?'<div class="evb"><button class="vun" type="button" data-evc="'+w.ev+'">'+esc(T.evcan[L])+'</button><button class="vun" type="button" data-evr="'+w.ev+'">'+esc(T.evre[L])+'</button></div>':'')+(inP&&!w.evm?iBtns("w",WARN.indexOf(w)):'')+'</div><button class="vap" type="button" '+(inP?"data-wbx":"data-bx")+'="'+WARN.indexOf(w)+'">'+esc((w.dn||w.mn||w.cn)?rt("upd"):T.baixa[L])+'</button>'+((w.k&&/^y\d+$/.test(w.k)&&YUK[+w.k.slice(1)]&&YUK[+w.k.slice(1)].ok===false)?'<button class="vun" type="button" data-dn="y:'+w.k.slice(1)+'">'+esc(T.deny[L])+'</button>':'')+'</div>';
+    return '<div class="row" style="--c:var('+col+')"><span class="dot"></span><div class="t"><b style="color:var(--c-a)">'+esc(w.t[L])+'</b><small>'+(function(s){var k=s.indexOf(" · ");return '<span style="color:var(--val);font-weight:700">'+esc(k<0?s:s.slice(0,k))+'</span>'+(k<0?'':esc(s.slice(k)))})(Array.isArray(w.n)?w.n[L]:w.n)+'</small><span class="pill">'+tag+'</span>'+(w.evm?'<div class="evb"><button class="vun" type="button" data-evc="'+w.ev+'">'+esc(T.evcan[L])+'</button><button class="vun" type="button" data-evr="'+w.ev+'">'+esc(T.evre[L])+'</button></div>':'')+(inP&&!w.evm?iBtns("w",WARN.indexOf(w)):'')+'</div><button class="vap" type="button" '+(inP?"data-wbx":"data-bx")+'="'+WARN.indexOf(w)+'">'+esc((w.dn||w.mn||w.cn)?rt("upd"):w.un?rt("usol"):T.baixa[L])+'</button>'+((w.k&&/^y\d+$/.test(w.k)&&YUK[+w.k.slice(1)]&&YUK[+w.k.slice(1)].ok===false)?'<button class="vun" type="button" data-dn="y:'+w.k.slice(1)+'">'+esc(T.deny[L])+'</button>':'')+'</div>';
   };
   var PL=PA.map(function(p){return {k:"p",x:p,nm:p.n,fcx:coOf2(p.n,p.fc)}}).concat(visP.map(function(w){var nm=String(Array.isArray(w.n)?w.n[0]:w.n).split(" · ")[0];return {k:"w",x:w,nm:nm,fcx:coOf2(nm,w.fc)}}));
   $("d2").textContent=PL.length;
@@ -2104,7 +2145,7 @@ $("pop").addEventListener("submit",function(e){e.preventDefault();
   }
   if(FORM==="d"){
     var x2=$("f-x2").checked;
-    if(EXD[nm]){var wy=$("f-why")?$("f-why").value.trim():"",rr=wy?[wy,wy,wy]:x2?T.x2.slice():$("f-x1")&&$("f-x1").checked?T.x1.slice():["","",""];EXD[nm].out={d:dt,r:rr}}
+    if(EXD[nm]){var wy=$("f-why")?$("f-why").value.trim():"",rr=wy?[wy,wy,wy]:x2?T.x2.slice():$("f-x1")&&$("f-x1").checked?T.x1.slice():["","",""];EXD[nm].out={d:dt,r:rr};exWarns(nm,dt,days)}
     WARN.unshift({t:x2?["Preencher pedido de demissão e recolher o cartão do Shakai Hoken","退職願の記入と社会保険証の回収","Fill in the resignation request and collect the Shakai Hoken card"]:["Recolher o cartão do Shakai Hoken","社会保険証の回収","Collect the Shakai Hoken card"],n:nm+" · "+dd(dt),o:days});
     SENTW=x2?"sentd":"sentd0";
   }
@@ -2275,6 +2316,7 @@ function warnClick(e){
   }
   var b=e.target.closest("button[data-wbx]")||(this&&this.id==="warn"?e.target.closest("button[data-bx]"):null);if(!b)return;
   var w=WARN[+(b.dataset.wbx!==undefined?b.dataset.wbx:b.dataset.bx)];if(!w)return;
+  if(w.un){uniOpen(w);return}
   if(w.dn||w.mn||w.cn){docUpdate(w);return}
   var before=WARN.slice(),yi=w.k&&w.k[0]==="y"?+w.k.slice(1):-1,yprev=yi>=0?YUK[yi].ok:null;
   if(yi>=0)YUK[yi].ok=true;
@@ -2457,7 +2499,7 @@ $("pop").addEventListener("click",function(e){
   SENT=true;render();scrollTo({top:0});
 });
 $("pop").addEventListener("change",function(e){if(FORM==="q"&&e.target.id==="f-pick")fillEmp(e.target.value)});
-$("pop").addEventListener("input",function(e){if(FORM==="q"&&e.target.id==="f-pick")fillEmp(e.target.value);if(e.target.id==="dk-q"){DK.q=e.target.value;$("rpres").innerHTML=dicRes()}});
+$("pop").addEventListener("input",function(e){if(FORM==="q"&&e.target.id==="f-pick")fillEmp(e.target.value);if(e.target.id==="f-name"&&FORM==="d")exUI();if(e.target.id==="dk-q"){DK.q=e.target.value;$("rpres").innerHTML=dicRes()}});
 /* ===== avisos e pendências que acompanham o calendário ===== */
 var DISM=[];
 function dayDiff(a,b){return Math.round((new Date(b)-new Date(a))/864e5)}
@@ -2511,6 +2553,7 @@ function ageW(){
     WARN.unshift({t:RT.nrv.slice(),n:[0,1,2].map(function(q){return n+" · "+(nd?["veículo e documentos","車両と書類","vehicle and documents"][q]:ks.map(function(k){return RT[k][q]}).join(", "))}),o:0,show:20,keep:true,mn:n,ml:want[n],c:t,o0:0});
   });
   WARN.forEach(function(w){if(w.mn){w.o=0;w.o0=0;w.c=t}});
+  WARN=WARN.filter(function(w){return !w.un||!UNI.some(function(u){return u.n===w.un&&!u.cx&&u.d>=(w.c||"")})});
   // documentos do cadastro pendentes: um aviso por funcionário, persiste até a entrega
   (function(){
     var wc={};
