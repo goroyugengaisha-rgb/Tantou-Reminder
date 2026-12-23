@@ -792,7 +792,7 @@ function fichaHTML(name){
   var d=ex||EXD[nm],co=facName(d.co);
   var h='<div class="pcard"><div class="pnow">'+esc(nm)+'</div>'+(d.jp?'<p class="fh" style="margin:0;font-size:15px">'+esc(d.jp)+'</p>':'')+'<p class="fh" style="margin:2px 0 8px">'+esc(co)+'</p>'+
     (ex?'<span class="pill" style="--c:var(--muted)">'+esc(T.fEx[L])+'</span>'+(ex.xd?'<button class="vun" type="button" data-rea="'+esc(ex.n)+'" style="margin-left:8px">'+esc(T.rea[L])+'</button>':''):'<span class="pill" style="--c:var(--ok)">'+esc(T.fAct[L])+'</span>')+
-    '<div class="facts">'+fact(rt("age"),ageOf(d.b)+' '+esc(rt("yo"))+'<small style="font-weight:400;color:var(--muted)">'+ddy(d.b)+'</small>')+(d.sec?fact(T.nsec[L].replace(/\s*[(（].*$/,""),esc(d.sec)):"")+fact(rt("gen"),esc(d.g?rt(d.g==="F"?"gF":"gM"):rt("gnone")))+fact(T.fSince[L],ddy(d.s))+fact(ex?T.fWorked[L]:T.fTen[L],esc(ten(d.s,ex&&ex.e)))+(d.sh!==undefined?fact(T.shift[L],esc(SHIFTS[d.sh][L]))+fact(rt("ntrn"),esc(rt(VT.filter(function(x){return x[0]===d.vt})[0][1])))+fact(rt("naptf"),esc(rt(d.apt?"nyes":"nno")))+termFacts(d):'')+(ex?fact(T.fLeft[L],ddy(ex.e))+fact(T.why[L],esc(ex.r[L])):'')+'</div></div>';
+    '<div class="facts">'+fact(rt("age"),ageOf(d.b)+' '+esc(rt("yo"))+'<small style="font-weight:400;color:var(--muted)">'+ddy(d.b)+'</small>')+(d.sec?fact(T.nsec[L].replace(/\s*[(（].*$/,""),esc(d.sec)):"")+fact(rt("gen"),esc(d.g?rt(d.g==="F"?"gF":"gM"):rt("gnone")))+(d.nat?fact(rt("nnat"),esc(rt("nat_"+d.nat))):"")+fact(T.fSince[L],ddy(d.s))+fact(ex?T.fWorked[L]:T.fTen[L],esc(ten(d.s,ex&&ex.e)))+(d.sh!==undefined?fact(T.shift[L],esc(SHIFTS[d.sh][L]))+fact(rt("ntrn"),esc(rt(VT.filter(function(x){return x[0]===d.vt})[0][1])))+fact(rt("naptf"),esc(rt(d.apt?"nyes":"nno")))+termFacts(d):'')+(ex?fact(T.fLeft[L],ddy(ex.e))+fact(T.why[L],esc(ex.r[L])):'')+'</div></div>';
   if(!ex){
     var yi=yInfo(nm),ng=nextGrant(d.s),dl2=ng?Math.round((new Date(ng.d)-new Date(today()))/864e5):0;
     var yr=YUK.map(function(v){return v.n===nm?'<div class="vr"><div class="t"><b>'+ddy(v.d)+'</b></div>'+(v.ok?'<span class="pill" style="--c:var(--ok)">'+esc(T.stA[L])+'</span>':'<span class="pill" style="--c:var(--warn)">'+esc(T.stP[L])+'</span>')+'</div>':''}).join('');
@@ -1153,6 +1153,23 @@ function exWarns(nm,dt,days){
   if(pend.length)WARN.unshift({t:RT.wdc.slice(),n:[0,1,2].map(function(q){return nm+" · "+pend.map(function(k){return RT[k][q]}).join(", ")}),o:days});
   if($("f-xrk"))d.out.rk=$("f-xrk").value==="1"?1:0;
 }
+
+var NATS=["br","jp","pe","ph","vn","cn","id","np","ot"];
+RT.nnat=["Nacionalidade","国籍","Nationality"];
+RT.nat_br=["Brasileira","ブラジル","Brazilian"];RT.nat_jp=["Japonesa","日本","Japanese"];RT.nat_pe=["Peruana","ペルー","Peruvian"];RT.nat_ph=["Filipina","フィリピン","Filipino"];RT.nat_vn=["Vietnamita","ベトナム","Vietnamese"];RT.nat_cn=["Chinesa","中国","Chinese"];RT.nat_id=["Indonésia","インドネシア","Indonesian"];RT.nat_np=["Nepalesa","ネパール","Nepali"];RT.nat_ot=["Outra","その他","Other"];
+RT.mh_nat=["国籍 / Nacionalidade","国籍","Nationality"];
+RT.nnj=["Japonês não tem zairyu card: o campo de validade e o zairyu ficam como «Não se aplica».","日本国籍は在留カードがありません(該当なし)。","Japanese nationals have no residence card (not applicable)."];
+function natOpts(cur){return '<option value="">—</option>'+NATS.map(function(k){return '<option value="'+k+'"'+(cur===k?' selected':'')+'>'+esc(rt("nat_"+k))+'</option>'}).join("")}
+function natUI(){
+  var j=$("f-nat")&&$("f-nat").value==="jp",w=$("zc-w");if(w)w.hidden=j;
+  var h=$("nat-h");if(h)h.hidden=!j;
+  var z=$("f-d-dzr");if(z){if(j)z.value="n";else if(z.value==="n"&&$("f-nat").dataset.was==="jp")z.value="p"}
+  if($("f-nat"))$("f-nat").dataset.was=j?"jp":"";
+}
+function natNorm(v){var l=String(v).toLowerCase();
+  if(/japan|japon|日本|^jp$/.test(l))return "jp";if(/brasil|brazil|ブラジル|^br$/.test(l))return "br";if(/peru|ペルー/.test(l))return "pe";
+  if(/filip|philip|フィリピン/.test(l))return "ph";if(/viet|ベトナム/.test(l))return "vn";if(/chin|中国/.test(l))return "cn";
+  if(/indon|インドネシア/.test(l))return "id";if(/nepal|ネパール/.test(l))return "np";return "ot"}
 RT.ybal2=["Corrigir saldo de yukyu (opcional)","有給残日数の修正(任意)","Correct yukyu balance (optional)"];RT.ybalh=["Preencha só se o saldo real de hoje for diferente do mostrado. O app passa a contar a partir de hoje (concessões, yukyus aprovados e vencimentos).","今日の実際の残日数が表示と違う場合のみ入力。今日以降の付与・取得・失効はここから自動計算します。","Fill in only if today's real balance differs from the one shown. The app counts from today on (grants, approved yukyu and expiry)."];RT.ycur=["atual:","現在:","now:"];RT.vdup=["Possível duplicado","重複の可能性","Possible duplicate"];RT.nmvd=["Data de entrada no apartamento (mudança)","入居日(引っ越し日)","Apartment move-in date"];RT.ntu=["Termo de uso do apartamento","社宅の利用規約","Apartment-use terms"];RT.ntm=["Termo de mudança","引っ越し関連書類","Moving terms"];RT.nsig=["Assinado","署名済み","Signed"];RT.npend=["Pendente","未署名","Pending"];
 RT.ynd=["Próximo yukyu em","次の付与日","Next yukyu grant"];RT.yng=["Dias a receber","付与日数","Days to receive"];
 function ynx(n){var d=EXD[n];if(!d||!d.s)return null;var t=today();for(var k=0;k<60;k++){var g=gdate(d.s,k);if(g>t)return {d:g,q:gq(k)}}return null}
@@ -1528,7 +1545,7 @@ function inFac(n){var d=EXD[n]||exRec(n);return !d||d.co===curFac()}
 function fillEmp(n){
   if(FORM==="q"&&$("f-name"))$("f-name").value=n;
   var d=EXD[n],er=$("f-qerr");if(er)er.hidden=!!d||!n;var qw=$("qd-w");if(qw){qw.hidden=!d;$("qd-c").hidden=true;$("qd-b").hidden=false}if(!d)return;
-  $("f-jp").value=d.jp||"";$("f-bd").value=d.b||"";if($("f-kn"))$("f-kn").value=d.kn||"";if($("f-sec"))$("f-sec").value=d.sec||"";$("f-gn").value=d.g||"";$("f-date").value=d.s||"";$("f-zc").value=d.zc||"";$("f-sh").value=String(d.sh||0);$("f-co").value=String(d.co);if($("f-hol"))$("f-hol").value=d.hol||"";
+  $("f-jp").value=d.jp||"";$("f-bd").value=d.b||"";if($("f-kn"))$("f-kn").value=d.kn||"";if($("f-sec"))$("f-sec").value=d.sec||"";$("f-gn").value=d.g||"";$("f-date").value=d.s||"";$("f-zc").value=d.zc||"";if($("f-nat")){$("f-nat").value=d.nat||"";natUI()}$("f-sh").value=String(d.sh||0);$("f-co").value=String(d.co);if($("f-hol"))$("f-hol").value=d.hol||"";
   $("f-apt").checked=!!d.apt;$("apt-w").hidden=!d.apt;$("f-aptc").checked=!!d.aptc;$("f-mv").checked=!!d.mv;$("mv-w").hidden=!d.mv;$("f-mvc").checked=!!d.mvc;$("f-mvd").value=d.mvd||"";if($("f-ybal")){$("f-ybal").value="";$("f-ybal").placeholder=rt("ycur")+" "+fmtN(balNow(n))}$("mvd-w").hidden=!(d.apt||d.mv);
   $("f-bn").checked=BENTO.some(function(b){return b.n===n});
   var vt=d.vt||"o";$("f-vt").value=vt;$("vd-c").hidden=!(vt==="c"||vt==="m"||vt==="g");$("vd-b").hidden=vt!=="b";$("vd-h").hidden=vt==="o";vsk(vt);
@@ -1577,7 +1594,8 @@ function newEmpHTML(){
    fld("f-sec",T.nsec[L],'<input class="fi" id="f-sec" autocomplete="off">')+fld("f-bd",rt("nbd"),'<input class="fi" id="f-bd" type="date" required>')+
    fld("f-gn",rt("ngn"),'<select class="fi" id="f-gn" required><option value="">—</option><option value="F">'+esc(rt("gF"))+'</option><option value="M">'+esc(rt("gM"))+'</option></select>')+
    fld("f-date",rt("nst"),'<input class="fi" id="f-date" type="date" value="'+today()+'" required>')+
-   fld("f-zc",rt("zc")+" · "+rt("nexp"),'<input class="fi" id="f-zc" type="date">')+
+   fld("f-nat",rt("nnat"),'<select class="fi" id="f-nat">'+natOpts("")+'</select>')+'<p class="fh" id="nat-h" hidden>'+esc(rt("nnj"))+'</p>'+
+   '<div id="zc-w">'+fld("f-zc",rt("zc")+" · "+rt("nexp"),'<input class="fi" id="f-zc" type="date">')+'</div>'+
    fld("f-sh",T.shift[L],'<select class="fi" id="f-sh" required>'+SHIFTS.map(function(o,i){return '<option value="'+i+'">'+esc(o[L])+'</option>'}).join("")+'</select>')+
    fld("f-co",T.co[L],'<select class="fi" id="f-co" required>'+FACT.map(function(f,i){return !ED[i]?"":'<option value="'+i+'"'+(i===curFac()?' selected':'')+'>'+esc(facName(i))+'</option>'}).join("")+'</select>')+
    fld("f-hol",rt("hol"),'<select class="fi" id="f-hol"><option value="">'+esc(rt("hol0"))+'</option><option value="p">'+esc(rt("holp"))+'</option><option value="e">'+esc(rt("hole"))+'</option></select>')+'<p class="fh">'+esc(rt("holh"))+'</p>'+
@@ -1654,10 +1672,10 @@ function newEmpSubmit(){
   var apt=$("f-apt").checked,mv=$("f-mv").checked,docs=[];
   var m250=!!($("f-m250")&&$("f-m250").checked&&vt==="m");
   VDOC[vt]&&VDOC[vt].forEach(function(k){if(k==="dsk"&&vt==="m"&&!m250)return;docs.push({k:k,d:$("f-v-"+k).value||null})});
-  var dcv={};DC.forEach(function(k){dcv[k]=$("f-d-"+k)?$("f-d-"+k).value:"p"});dcv.dex=$("f-d-dex")&&$("f-d-dex").value==="e"?"e":"n";
+  var dcv={};DC.forEach(function(k){dcv[k]=$("f-d-"+k)?$("f-d-"+k).value:"p"});dcv.dex=$("f-d-dex")&&$("f-d-dex").value==="e"?"e":"n";if($("f-nat")&&$("f-nat").value==="jp")dcv.dzr="n";
   var bk=vt==="b"&&$("f-bk")?$("f-bk").value:"";
   var ci=+$("f-co").value;if(isNaN(ci)||(!ED[ci]&&!(upd&&ci===EXD[nm].co)))ci=upd?EXD[nm].co:curFac();
-  var zc=$("f-zc").value||null,rec={jp:$("f-jp").value.trim(),dc:dcv,bk:bk,m250:m250,sec:($("f-sec")?$("f-sec").value.trim():""),zc:zc,b:$("f-bd").value,g:$("f-gn").value,s:st,co:ci,sh:sh,vt:vt,apt:apt,aptc:$("f-aptc").checked,mv:mv,mvc:$("f-mvc").checked,mvd:(apt||mv)?($("f-mvd").value||""):"",hol:($("f-hol")?$("f-hol").value:""),docs:docs};
+  var nat=$("f-nat")?$("f-nat").value:"";var zc=nat==="jp"?null:($("f-zc").value||null),rec={nat:nat,jp:$("f-jp").value.trim(),dc:dcv,bk:bk,m250:m250,sec:($("f-sec")?$("f-sec").value.trim():""),zc:zc,b:$("f-bd").value,g:$("f-gn").value,s:st,co:ci,sh:sh,vt:vt,apt:apt,aptc:$("f-aptc").checked,mv:mv,mvc:$("f-mvc").checked,mvd:(apt||mv)?($("f-mvd").value||""):"",hol:($("f-hol")?$("f-hol").value:""),docs:docs};
   if(upd)Object.keys(rec).forEach(function(k){EXD[nm][k]=rec[k]});
   if(upd&&$("f-ybal")&&$("f-ybal").value.trim()!==""&&!isNaN(+$("f-ybal").value)){EXD[nm].bal=+$("f-ybal").value;EXD[nm].bd=today();EXD[nm].exp={d:0}}if(upd)delete EXD[nm].nd;
   else{rec.bal=0;rec.used=0;rec.exp={d:0};EXD[nm]=rec;EMP.push(nm);EMP.sort(function(a,b){return a.localeCompare(b)})}
@@ -1667,7 +1685,7 @@ function newEmpSubmit(){
   docs.concat(zc?[{k:"zc",d:zc}]:[]).forEach(function(x){if(!x.d)return;var o=Math.round((new Date(x.d)-new Date(t))/864e5);if(o<=30){WARN.unshift({t:RT.xw.slice(),n:[0,1,2].map(function(l){return nm+" · "+RT[x.k][l]}),o:o,show:20,keep:true,dn:nm,dk:x.k});made++}});
   var miss=docs.filter(function(x){return !x.d&&docOn(rec,x)});
   if(miss.length)made++;
-  if(!upd)WARN.unshift({t:RT.wun.slice(),n:nm+" · "+dd(st),o:(days||0),un:nm,c:t});
+  if(!upd)WARN.unshift({t:RT.wun.slice(),n:nm+" · "+dd(st),o:(days||0),o0:(days||0),un:nm,c:t});
   var bn=$("f-bn").checked,hasB=BENTO.some(function(b){return b.n===nm});
   if(bn&&!hasB)BENTO.push({n:nm,s:st,c:null,ok:false,r:t});
   var nb=bn&&!hasB;
@@ -1679,8 +1697,8 @@ function newEmpSubmit(){
   SENT=true;render();
 }
 
-var MROWS=[],MTOP={co:0,sh:0,s:""},MMSG=null,MAXM=100,MCOLS=["n","jp","b","g","s","apt","bn","vt","zc","dsi","dsk","dsv","dsl","dzr","dpp","dcc","dcd","dmn","dko","dex"],MDS=["dsi","dsk","dsv","dsl"];RT.mh_dsi=["Seguro obrigatório (vence)","自賠責保険(期限)","Compulsory insurance (expires)"];RT.mh_dsk=["Shaken (vence)","車検(期限)","Shaken (expires)"];RT.mh_dsv=["Seguro voluntário (vence)","任意保険(期限)","Voluntary insurance (expires)"];RT.mh_dsl=["Carteira de motorista (vence)","運転免許(期限)","Driver's license (expires)"];
-function mnew(){return {jp:"",n:"",b:"",g:"",s:"",sh:"",co:"",apt:"",bn:"",vt:"",zc:"",dsi:"",dsk:"",dsv:"",dsl:"",dzr:"",dpp:"",dcc:"",dcd:"",dmn:"",dko:"",dex:"",pe:{},err:[]}}
+var MROWS=[],MTOP={co:0,sh:0,s:""},MMSG=null,MAXM=100,MCOLS=["n","jp","b","g","s","apt","bn","vt","zc","dsi","dsk","dsv","dsl","dzr","dpp","dcc","dcd","dmn","dko","dex","nat"],MDS=["dsi","dsk","dsv","dsl"];RT.mh_dsi=["Seguro obrigatório (vence)","自賠責保険(期限)","Compulsory insurance (expires)"];RT.mh_dsk=["Shaken (vence)","車検(期限)","Shaken (expires)"];RT.mh_dsv=["Seguro voluntário (vence)","任意保険(期限)","Voluntary insurance (expires)"];RT.mh_dsl=["Carteira de motorista (vence)","運転免許(期限)","Driver's license (expires)"];
+function mnew(){return {jp:"",n:"",b:"",g:"",s:"",sh:"",co:"",apt:"",bn:"",vt:"",zc:"",dsi:"",dsk:"",dsv:"",dsl:"",dzr:"",dpp:"",dcc:"",dcd:"",dmn:"",dko:"",dex:"",nat:"",pe:{},err:[]}}
 function minit(){MROWS=[];for(var i=0;i<5;i++)MROWS.push(mnew());MTOP={co:curFac(),sh:0,s:today()};MMSG=null}
 function mdate(v){v=String(v||"").trim();var m,y,mo,d;
   if(m=v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/)||v.match(/^(\d{4})(\d{2})(\d{2})$/)){y=+m[1];mo=+m[2];d=+m[3]}
@@ -1690,6 +1708,7 @@ function mdate(v){v=String(v||"").trim();var m,y,mo,d;
   return dt.toISOString().slice(0,10)}
 function mnorm(c,v){v=String(v==null?"":v).trim();if(!v)return {v:""};var l=v.toLowerCase().replace(/\s+/g," "),r;
   if(c==="b"||c==="s"||c==="zc"||c.slice(0,2)==="ds"){r=mdate(v);return r?{v:r}:{v:"",bad:v}}
+  if(c==="nat")return {v:natNorm(v)};
   if(c==="g"){if(/^(m|masc|male|homem|h$|男)/i.test(l))return {v:"M"};if(/^(f|fem|female|mulher|女)/i.test(l))return {v:"F"};return {v:"",bad:v}}
   if(c==="apt"||c==="bn"||/^d(zr|pp|cc|cd|mn|ko|ex)$/.test(c)){if(/^(s|sim|y|yes|1|true|x|はい|有|あり|○)/i.test(l))return {v:"1"};if(/^(n|nao|não|no|0|false|いいえ|無|なし|×)/i.test(l))return {v:"0"};return {v:"",bad:v}}
   if(c==="sh"){for(var i=0;i<SHIFTS.length;i++)if(SHIFTS[i].some(function(x){x=x.toLowerCase();return x===l||x.split(" (")[0]===l}))return {v:String(i)};return {v:"",bad:v}}
@@ -1706,11 +1725,12 @@ function multiHTML(){
   var cell=function(i,c,r){var a=' class="fi" data-mc="'+c+'" data-r="'+i+'"',v=r[c];
     if(c==="n"||c==="jp")return '<input'+a+' autocomplete="off"'+(c==="jp"?' lang="ja"':'')+' value="'+esc(v)+'">';
     if(c==="b"||c==="s"||c==="zc"||c.slice(0,2)==="ds")return '<input'+a+' type="text" inputmode="numeric" autocomplete="off" placeholder="2026/12/01" value="'+esc(v?v.replace(/-/g,"/"):"")+'">';
+    if(c==="nat")return '<select'+a+'>'+natOpts(v)+'</select>';
     var o=c==="g"?opt("",rt("mdash"),v)+opt("F",rt("gF"),v)+opt("M",rt("gM"),v):c==="sh"?shs(v,true):c==="co"?cos(v,true):c==="vt"?opt("",rt("mdash"),v)+VT.map(function(x){return opt(x[0],rt(x[1]),v)}).join(""):yn(v);
     return '<select'+a+'>'+o+'</select>'};
   var rows=MROWS.map(function(r,i){
     var er=r.err.map(function(k){return esc(ME[k]?ME[k][L]:k)}).concat(Object.keys(r.pe).map(function(c){return esc(rt("mh_"+c)+": "+ME.bad[L]+" «"+r.pe[c]+"»")}));
-    return '<tr class="mr'+(er.length?' err':'')+'"><td class="mx"><button class="vun" type="button" data-mr="'+i+'" aria-label="×">×</button></td>'+MCOLS.map(function(c){return '<td>'+cell(i,c,r)+'</td>'}).join("")+'</tr>'+(er.length?'<tr class="me"><td></td><td colspan="21">'+er.join(" · ")+'</td></tr>':'');
+    return '<tr class="mr'+(er.length?' err':'')+'"><td class="mx"><button class="vun" type="button" data-mr="'+i+'" aria-label="×">×</button></td>'+MCOLS.map(function(c){return '<td>'+cell(i,c,r)+'</td>'}).join("")+'</tr>'+(er.length?'<tr class="me"><td></td><td colspan="22">'+er.join(" · ")+'</td></tr>':'');
   }).join("");
   return '<div class="form" id="mform"><h3 class="ft">'+esc(FD.cm.t[L])+'</h3>'+(MMSG?'<p class="fok">'+esc(MMSG[L])+'</p>':'')+'<p class="fh">'+esc(rt("mhint"))+'</p>'+
    fld("m-co",rt("mh_co"),'<select class="fi" id="m-co">'+cos(MTOP.co,false)+'</select>')+
@@ -1724,7 +1744,8 @@ function mreg(o){
   var nm=o.n,st=o.s,t=today(),days=Math.round((new Date(st)-new Date(t))/864e5),vt=o.vt||"o",made=0;
   var docs=(VDOC[vt]||[]).filter(function(k){return !(k==="dsk"&&vt==="m")}).map(function(k){return {k:k,d:o[k]||null}});
   var dcv={};DC.forEach(function(k){dcv[k]=o[k]==="1"?"e":"p"});dcv.dex=o.dex==="1"?"e":"n";
-  var rec={jp:o.jp||"",dc:dcv,zc:o.zc||null,b:o.b,g:o.g,s:st,co:o.co,sh:o.sh,vt:vt,apt:o.apt==="1",aptc:false,mv:false,mvc:false,docs:docs,bal:0,used:0,exp:{d:0}};
+  if(o.nat==="jp"){dcv.dzr="n";o.zc=""}
+  var rec={nat:o.nat||"",jp:o.jp||"",dc:dcv,zc:o.zc||null,b:o.b,g:o.g,s:st,co:o.co,sh:o.sh,vt:vt,apt:o.apt==="1",aptc:false,mv:false,mvc:false,docs:docs,bal:0,used:0,exp:{d:0}};
   EXD[nm]=rec;EMP.push(nm);
   var n=nm+" · "+dd(st);
   if(rec.apt){WARN.unshift({t:RT.nra.slice(),n:n,o:days});made++}
@@ -1748,7 +1769,7 @@ function mgo(){
     var sh=r.sh!==""?+r.sh:+MTOP.sh;
     if(nm)seen[low]=1;
     if(e.length||Object.keys(r.pe).length){r.err=e;bad++;keep.push(r);return}
-    rem+=mreg({n:nm,b:r.b,g:r.g,s:st,co:co,sh:sh,apt:r.apt,bn:r.bn,vt:r.vt,zc:r.zc,dsi:r.dsi,dsk:r.dsk,dsv:r.dsv,dsl:r.dsl,dzr:r.dzr,dpp:r.dpp,dcc:r.dcc,dcd:r.dcd,dmn:r.dmn,dko:r.dko,dex:r.dex,jp:String(r.jp||"").trim()});ok++;
+    rem+=mreg({n:nm,b:r.b,g:r.g,s:st,co:co,sh:sh,apt:r.apt,bn:r.bn,vt:r.vt,zc:r.zc,dsi:r.dsi,dsk:r.dsk,dsv:r.dsv,dsl:r.dsl,dzr:r.dzr,dpp:r.dpp,dcc:r.dcc,dcd:r.dcd,dmn:r.dmn,dko:r.dko,dex:r.dex,nat:r.nat,jp:String(r.jp||"").trim()});ok++;
   });
   EMP.sort(function(a,b){return a.localeCompare(b)});
   var nonblank=ok+bad;
@@ -1998,6 +2019,7 @@ $("pop").addEventListener("change",function(e){var t=e.target,m;
   if(t.id==="f-apt"||t.id==="f-mv")$("mvd-w").hidden=!($("f-apt").checked||$("f-mv").checked);
   if(t.id==="f-vt"){$("vd-c").hidden=!(t.value==="c"||t.value==="m"||t.value==="g");$("vd-b").hidden=t.value!=="b";$("vd-h").hidden=t.value==="o";vtUI(t.value)}
   if(t.id==="f-m250")vsk($("f-vt").value);
+  if(t.id==="f-nat")natUI();
   if(t.id==="f-a0")$("fin-wrap").hidden=!t.checked;
   if(t.id==="f-ox0")$("f-o0").hidden=!t.checked;
   if(t.id==="f-ox1")$("f-o1").hidden=!t.checked});
@@ -2184,8 +2206,8 @@ function mHandle(e){var t=e.target,dc=function(c){return c==="b"||c==="s"||c==="
 $("pop").addEventListener("input",mHandle);$("pop").addEventListener("change",mHandle);$("pop").addEventListener("paste",mpaste);
 function mSheets(){
   var f=curFac();
-  return [{name:"従業員 Funcionários",head:["氏名 / Nome","カタカナ / Katakana","生年月日 / Nascimento","性別 / Gênero","開始日 / Início","社宅 / Apartamento","弁当 / Bentou","通勤 / Transporte","在留期限 / Zairyu vence","自賠責 / Seguro obrigatório vence","車検 / Shaken vence","任意保険 / Seguro voluntário vence","運転免許 / Carteira vence","在留カード提出 / Zairyu entregue","パスポート提出 / Passaporte entregue","キャッシュカード提出 / Cartão do correio entregue","通帳提出 / Caderneta do correio entregue","マイナンバー提出 / My Number entregue","雇用保険提出 / Seguro desemprego entregue","健康診断 / Exame médico (tem)"],
-   rows:[["例・削除 Exemplo (apagar) Yamada Taro","ヤマダ タロウ","1990/05/20","男","2026/12/01","いいえ","はい","車","2028/03/31","2027/06/30","2027/05/31","2027/06/30","2029/05/20","はい","はい","いいえ","いいえ","はい","はい","いいえ"]]},
+  return [{name:"従業員 Funcionários",head:["氏名 / Nome","カタカナ / Katakana","生年月日 / Nascimento","性別 / Gênero","開始日 / Início","社宅 / Apartamento","弁当 / Bentou","通勤 / Transporte","在留期限 / Zairyu vence","自賠責 / Seguro obrigatório vence","車検 / Shaken vence","任意保険 / Seguro voluntário vence","運転免許 / Carteira vence","在留カード提出 / Zairyu entregue","パスポート提出 / Passaporte entregue","キャッシュカード提出 / Cartão do correio entregue","通帳提出 / Caderneta do correio entregue","マイナンバー提出 / My Number entregue","雇用保険提出 / Seguro desemprego entregue","健康診断 / Exame médico (tem)","国籍 / Nacionalidade"],
+   rows:[["例・削除 Exemplo (apagar) Yamada Taro","ヤマダ タロウ","1990/05/20","男","2026/12/01","いいえ","はい","車","2028/03/31","2027/06/30","2027/05/31","2027/06/30","2029/05/20","はい","はい","いいえ","いいえ","はい","はい","いいえ","ブラジル"]]},
   {name:"記入方法 Instruções",head:["項目 / Campo","説明 / Descrição"],rows:[
    ["使い方 / Uso","2行目はサンプルです。削除して1人1行で入力し、データ行だけをコピーしてアプリの表に貼り付けます。 | Linha 2 é exemplo. Apague, preencha uma pessoa por linha, copie só as linhas de dados e cole na tabela do app."],
    ["日付 / Datas","年/月/日 (例 2026/12/01) | ano/mês/dia (ex.: 2026/12/01)"],
@@ -2197,6 +2219,7 @@ function mSheets(){
    ["在留期限 / Zairyu vence","任意 | opcional"],
    ["車の書類 / Documentos do carro","自賠責・車検・任意保険・免許の期限(年/月/日)。車・バイクの人だけ。原付は車検なし。空欄可(空欄は「書類未提出」のお知らせになります) | Vencimentos de seguro obrigatório, shaken, seguro voluntário e carteira (ano/mês/dia). Só para quem vem de carro ou moto; gentsuki não tem shaken. Em branco = lembrete de documento pendente"],
    ["書類提出 / Documentos entregues","はい=事務所に提出済み、いいえ・空欄=未提出(回収のお知らせ)。番号は入力しません。健康診断は あり=はい | Sim = entregue ao escritório; Não ou em branco = pendente (vira lembrete). Nunca digite números de documentos. Exame médico: Sim = tem"],
+   ["国籍 / Nacionalidade","ブラジル / Brasil / Peru / Filipinas / Vietnã / China / Indonésia / Nepal / 日本 など。日本国籍は在留カード不要 | Japão = sem zairyu card"],
    ["列の順番 / Ordem das colunas","ヘッダー行は除き、データ行をそのままコピーして貼り付けてください | Copie só as linhas de dados, sem o cabeçalho, na ordem das colunas"]]}];
 }
 $("pop").addEventListener("click",async function(e){
