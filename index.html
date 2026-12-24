@@ -83,6 +83,9 @@ h1,h2{margin:0;font-family:var(--display);text-wrap:balance}
 .agp{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .agp input{height:38px;border:1px solid var(--fline);border-radius:10px;background:var(--surface);color:var(--fg);padding:0 8px;font:inherit}
 .agnote{font-size:12px;color:var(--muted);margin:6px 0 0}
+.rvf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px;margin-top:2px}
+.rvf .fl{margin:8px 0 3px;font-size:12px}
+.rvf .fi{height:36px;padding:0 8px;font-size:14px}
 .wrap.wide{max-width:1180px}
 .wrap.wide #pop.pc{background:none;border:0;box-shadow:none;padding:0}
 .pcl{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px;align-items:start}
@@ -1280,10 +1283,10 @@ function rvHTML(){
   var op=function(v,l,c){return '<option value="'+esc(v)+'"'+(String(c)===String(v)?' selected':'')+'>'+esc(l)+'</option>'},two=function(n){return ("0"+n).slice(-2)};
   var seq=function(n){var o=[];for(var i=1;i<=n;i++)o.push(two(i));return o};
   return '<div class="form"><h3 class="ft">'+esc(rt("t_gr"))+'</h3>'+
-   fld("rv-e",T.emp[L],'<select class="fi" id="rv-e">'+op("",rt("rvall"),RV.e)+names.map(function(n){return op(n,n,RV.e)}).join("")+'</select>')+
-   fld("rv-y",rt("rvy"),'<select class="fi" id="rv-y">'+op("",rt("rvall"),RV.y)+yrs.map(function(y){return op(y,y,RV.y)}).join("")+'</select>')+
-   fld("rv-m",rt("rvm"),'<select class="fi" id="rv-m">'+op("",rt("rvall"),RV.m)+seq(12).map(function(m){return op(m,+m,RV.m)}).join("")+'</select>')+
-   fld("rv-d",rt("rvd"),'<select class="fi" id="rv-d">'+op("",rt("rvall"),RV.d)+seq(31).map(function(d){return op(d,+d,RV.d)}).join("")+'</select>')+
+   '<div class="rvf"><div style="grid-column:1/-1">'+fld("rv-e",T.emp[L],'<select class="fi" id="rv-e">'+op("",rt("rvall"),RV.e)+names.map(function(n){return op(n,n,RV.e)}).join("")+'</select>')+'</div><div>'+
+   fld("rv-y",rt("rvy"),'<select class="fi" id="rv-y">'+op("",rt("rvall"),RV.y)+yrs.map(function(y){return op(y,y,RV.y)}).join("")+'</select>')+'</div><div>'+
+   fld("rv-m",rt("rvm"),'<select class="fi" id="rv-m">'+op("",rt("rvall"),RV.m)+seq(12).map(function(m){return op(m,+m,RV.m)}).join("")+'</select>')+'</div><div>'+
+   fld("rv-d",rt("rvd"),'<select class="fi" id="rv-d">'+op("",rt("rvall"),RV.d)+seq(31).map(function(d){return op(d,+d,RV.d)}).join("")+'</select>')+'</div></div>'+
    '<div id="rvres">'+rvRes()+'</div><p class="fh">'+esc(rt("rvh"))+'</p>'+
    '<div class="fbar"><button class="fbtn ghost" type="button" data-back="1">'+esc(T.back[L])+'</button></div></div>';
 }
