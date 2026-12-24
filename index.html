@@ -509,6 +509,7 @@ var MENU=[
   [["Vale","前借り","Advance (vale)"],["Relatório por funcionário e período","従業員・期間別レポート","Report by employee and period"],"gv"],
   [["Bentou","弁当","Bentou"],["Lista de quem pede, cancelamentos e pedidos futuros","注文者・解約・今後の開始","Who orders, cancellations and future requests"],"gb"],
   [["Documentos a vencer","期限が近い書類","Documents expiring"],["Vencem em até 30 dias. O lembrete aparece aos 20 dias","30日以内に期限が来る書類。お知らせは20日前","Due within 30 days. The reminder shows at 20 days"],"gx"],
+  [["Pendências resolvidas","解決済みの項目","Resolved items"],["Histórico com filtro por funcionário, dia, mês e ano","従業員・日・月・年で絞り込み","History filtered by employee, day, month and year"],"gr"],
   [["Visitas e entrevistas","工場見学と面接","Factory tours and interviews"],["Quem veio, data e horário, por período","見学・面接の日時(期間別)","Who came, with date and time, by period"],"gi"],
   [["Entradas e saídas","入退社","Joiners and leavers"],["Lista e gráfico por período","一覧とグラフ(期間別)","List and chart by period"],"ge"],
   [["Dicionário","辞書","Dictionary"],["Termos por categoria, editável","カテゴリ別・編集可","Terms by category, editable"],"gd"]]}
@@ -1196,6 +1197,59 @@ function bpBlockHTML(){
   return '<div id="bp-w" hidden>'+fld("f-bpm",rt("bpm"),'<select class="fi" id="f-bpm"><option value="u">'+esc(rt("bpu"))+'</option><option value="p">'+esc(rt("bpp"))+'</option></select>')+
    fld("f-bpa",rt("bpa"),'<input class="fi" id="f-bpa" type="month">')+'<div id="bpz-w" hidden>'+fld("f-bpz",rt("bpz"),'<input class="fi" id="f-bpz" type="month">')+'</div><p class="fh">'+esc(rt("bph"))+'</p></div>';
 }
+
+RT.utt=["Tamanho dos dados","データ容量","Data size"];
+RT.utot=["Total guardado","保存データ合計","Total stored"];
+RT.uchr=["caracteres","文字","characters"];
+RT.ucel=["células usadas no Sheets","Sheetsで使用中のセル","Sheets cells used"];
+RT.ulim=["do limite de 10 milhões de células","(上限1,000万セルのうち)","of the 10-million-cell limit"];
+RT.ubig=["Maiores blocos","大きい項目","Largest items"];
+RT.unote=["A cópia diária (bk_) guarda até 14 cópias: multiplique as células por 15 se ela estiver ativa. O app só fica lento quando um único bloco passa de ~1.000.000 caracteres.","毎日のバックアップ(bk_)は最大14枚保存されます。有効な場合、セル数は約15倍になります。1項目が約100万文字を超えると動作が遅くなります。","The daily copy (bk_) keeps up to 14 copies: multiply the cells by 15 if it is on. The app only slows when a single block exceeds ~1,000,000 characters."];
+function usageHTML(){
+  var rows=[],tot=0,cells=0;
+  Object.keys(KEYS).forEach(function(k){var j;try{j=JSON.stringify(KEYS[k][0]())}catch(e){return}
+    var n=j.length,b=Math.max(1,Math.ceil(n/40000));tot+=n;cells+=b*4;rows.push({k:k,n:n})});
+  rows.sort(function(a,b){return b.n-a.n});
+  var f=function(x){return x.toLocaleString(L===1?"ja-JP":"pt-BR")},pct=cells/1e7*100;
+  return '<h4 class="vh">'+esc(rt("utt"))+'</h4>'+
+   '<div class="vr"><div class="t"><b>'+esc(rt("utot"))+': '+f(tot)+' '+esc(rt("uchr"))+'</b><small>'+f(cells)+' '+esc(rt("ucel"))+' · '+(pct<0.01?"<0,01":pct.toFixed(2).replace(".",","))+'% '+esc(rt("ulim"))+'</small></div></div>'+
+   '<p class="fh">'+esc(rt("ubig"))+'</p>'+rows.slice(0,5).map(function(r){return '<div class="vr"><div class="t"><b>'+esc(KL[r.k]?KL[r.k][L]:r.k)+'</b><small>'+f(r.n)+' '+esc(rt("uchr"))+' · '+(r.n/1e4).toFixed(1).replace(".",",")+'% / 1.000.000</small></div></div>'}).join("")+
+   '<p class="fh">'+esc(rt("unote"))+'</p>';
+}
+
+var RV={e:"",y:"",m:"",d:""};
+RT.t_gr=["Pendências resolvidas","解決済みの項目","Resolved items"];
+RT.rvall=["Todos","すべて","All"];RT.rvy=["Ano","年","Year"];RT.rvm=["Mês","月","Month"];RT.rvd=["Dia","日","Day"];
+RT.rvn=["Nenhuma pendência resolvida com esses filtros.","該当する解決済みの項目はありません。","No resolved items with these filters."];
+RT.rvh=["Guarda as últimas 1.500 resoluções (aparecem só as das fábricas que você vê).","直近1,500件を保存します(表示できる工場分のみ)。","Keeps the last 1,500 resolutions (only for factories you can see)."];
+function rvList(){
+  var all=LOG.filter(function(o){return shOk(o.n,o.fc)});
+  var f=all.filter(function(o){var d=String(o.d||"");
+    return (!RV.e||o.n===RV.e)&&(!RV.y||d.slice(0,4)===RV.y)&&(!RV.m||d.slice(5,7)===RV.m)&&(!RV.d||d.slice(8,10)===RV.d)}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+  return {all:all,f:f};
+}
+function rvRes(){
+  var r=rvList().f;
+  return '<p class="fh">'+r.length+'</p>'+(r.length?r.slice(0,200).map(resvRow).join(""):'<p class="fh">'+esc(rt("rvn"))+'</p>');
+}
+function rvHTML(){
+  var a=rvList().all,names=[],yrs=[];
+  a.forEach(function(o){if(names.indexOf(o.n)<0)names.push(o.n);var y=String(o.d||"").slice(0,4);if(y&&yrs.indexOf(y)<0)yrs.push(y)});
+  names.sort(function(x,y){return x.localeCompare(y)});yrs.sort().reverse();
+  var op=function(v,l,c){return '<option value="'+esc(v)+'"'+(String(c)===String(v)?' selected':'')+'>'+esc(l)+'</option>'},two=function(n){return ("0"+n).slice(-2)};
+  var seq=function(n){var o=[];for(var i=1;i<=n;i++)o.push(two(i));return o};
+  return '<div class="form"><h3 class="ft">'+esc(rt("t_gr"))+'</h3>'+
+   fld("rv-e",T.emp[L],'<select class="fi" id="rv-e">'+op("",rt("rvall"),RV.e)+names.map(function(n){return op(n,n,RV.e)}).join("")+'</select>')+
+   fld("rv-y",rt("rvy"),'<select class="fi" id="rv-y">'+op("",rt("rvall"),RV.y)+yrs.map(function(y){return op(y,y,RV.y)}).join("")+'</select>')+
+   fld("rv-m",rt("rvm"),'<select class="fi" id="rv-m">'+op("",rt("rvall"),RV.m)+seq(12).map(function(m){return op(m,+m,RV.m)}).join("")+'</select>')+
+   fld("rv-d",rt("rvd"),'<select class="fi" id="rv-d">'+op("",rt("rvall"),RV.d)+seq(31).map(function(d){return op(d,+d,RV.d)}).join("")+'</select>')+
+   '<div id="rvres">'+rvRes()+'</div><p class="fh">'+esc(rt("rvh"))+'</p>'+
+   '<div class="fbar"><button class="fbtn ghost" type="button" data-back="1">'+esc(T.back[L])+'</button></div></div>';
+}
+document.addEventListener("change",function(e){
+  var t=e.target;if(!t||!t.id||t.id.indexOf("rv-")!==0||FORM!=="gr")return;
+  RV[t.id.slice(3)]=t.value;var r=$("rvres");if(r)r.innerHTML=rvRes();
+});
 RT.ybal2=["Corrigir saldo de yukyu (opcional)","有給残日数の修正(任意)","Correct yukyu balance (optional)"];RT.ybalh=["Preencha só se o saldo real de hoje for diferente do mostrado. O app passa a contar a partir de hoje (concessões, yukyus aprovados e vencimentos).","今日の実際の残日数が表示と違う場合のみ入力。今日以降の付与・取得・失効はここから自動計算します。","Fill in only if today's real balance differs from the one shown. The app counts from today on (grants, approved yukyu and expiry)."];RT.ycur=["atual:","現在:","now:"];RT.vdup=["Possível duplicado","重複の可能性","Possible duplicate"];RT.nmvd=["Data de entrada no apartamento (mudança)","入居日(引っ越し日)","Apartment move-in date"];RT.ntu=["Termo de uso do apartamento","社宅の利用規約","Apartment-use terms"];RT.ntm=["Termo de mudança","引っ越し関連書類","Moving terms"];RT.nsig=["Assinado","署名済み","Signed"];RT.npend=["Pendente","未署名","Pending"];
 RT.ynd=["Próximo yukyu em","次の付与日","Next yukyu grant"];RT.yng=["Dias a receber","付与日数","Days to receive"];
 function ynx(n){var d=EXD[n];if(!d||!d.s)return null;var t=today();for(var k=0;k<60;k++){var g=gdate(d.s,k);if(g>t)return {d:g,q:gq(k)}}return null}
@@ -1702,7 +1756,18 @@ function newEmpSubmit(){
   var bk=vt==="b"&&$("f-bk")?$("f-bk").value:"";var bp=bk==="v"&&$("f-bpa")&&$("f-bpa").value?{m:$("f-bpm").value,a:$("f-bpa").value,z:$("f-bpm").value==="p"?$("f-bpz").value:""}:null;
   var ci=+$("f-co").value;if(isNaN(ci)||(!ED[ci]&&!(upd&&ci===EXD[nm].co)))ci=upd?EXD[nm].co:curFac();
   var nat=$("f-nat")?$("f-nat").value:"";var zc=nat==="jp"?null:($("f-zc").value||null),rec={nat:nat,jp:$("f-jp").value.trim(),dc:dcv,bk:bk,bp:bp,m250:m250,sec:($("f-sec")?$("f-sec").value.trim():""),zc:zc,b:$("f-bd").value,g:$("f-gn").value,s:st,co:ci,sh:sh,vt:vt,apt:apt,aptc:$("f-aptc").checked,mv:mv,mvc:$("f-mvc").checked,mvd:(apt||mv)?($("f-mvd").value||""):"",hol:($("f-hol")?$("f-hol").value:""),docs:docs};
+  var snapW=[],oldD={};
+  if(upd){snapW=WARN.filter(function(w){return w.dn===nm||w.mn===nm||w.cn===nm});
+    snapW.forEach(function(w){if(w.dn)oldD[w.dk]=w.dk==="zc"?EXD[nm].zc:((EXD[nm].docs||[]).filter(function(x){return x.k===w.dk})[0]||{}).d})}
   if(upd)Object.keys(rec).forEach(function(k){EXD[nm][k]=rec[k]});
+  var goneT=[];
+  if(upd)snapW.forEach(function(w){
+    var gone=false;
+    if(w.dn){var nd=w.dk==="zc"?rec.zc:(docs.filter(function(x){return x.k===w.dk})[0]||{}).d;gone=!!nd&&nd!==oldD[w.dk]}
+    else if(w.mn){gone=!docs.some(function(x){return !x.d&&docOn(rec,x)})&&!rec.nd}
+    else if(w.cn){gone=!DC.some(function(k){return dcv[k]==="p"})}
+    if(gone)goneT.push(w.t)});
+  if(goneT.length){var seen={},lt=[0,1,2].map(function(l){return goneT.map(function(t){return t[l]}).filter(function(x){if(seen[l+x])return false;seen[l+x]=1;return true}).join(" + ")});logRes(lt,nm)}
   if(upd&&$("f-ybal")&&$("f-ybal").value.trim()!==""&&!isNaN(+$("f-ybal").value)){EXD[nm].bal=+$("f-ybal").value;EXD[nm].bd=today();EXD[nm].exp={d:0}}if(upd)delete EXD[nm].nd;
   else{rec.bal=0;rec.used=0;rec.exp={d:0};EXD[nm]=rec;EMP.push(nm);EMP.sort(function(a,b){return a.localeCompare(b)})}
   var n=upd?nm:nm+" · "+dd(st),add=function(k){WARN.unshift({t:[0,1,2].map(function(l){return RT[k][l]}),n:n,o:days});made++};
@@ -1861,6 +1926,7 @@ function formHTML(){
   if(FORM==="un")return uniHTML();
   if(FORM==="ot")return otrHTML();
   if(FORM==="pe")return peHTML();
+  if(FORM==="gr")return rvHTML();
   if(FORM==="gy"||FORM==="gv"||FORM==="gb"||FORM==="ge"||FORM==="gi"||FORM==="gx"||FORM==="gd")return reportHTML();
   if(FORM==="u")return empHTML();
   if(FORM==="n")return bentoHTML();
@@ -2741,7 +2807,7 @@ var TX={
  resv:["Resolvidas nos últimos 14 dias","過去14日間に対応済み","Resolved in the last 14 days"],by:["por","担当","by"],
  trt:["Transferência de fábrica","工場間の異動","Factory transfer"]
 };
-function logRes(t,n){var o={t:t,n:n,by:ME||"?",d:today(),ts:Date.now()};LOG.push(o);if(LOG.length>300)LOG=LOG.slice(-300);return o}
+function logRes(t,n){var o={t:t,n:n,by:ME||"?",d:today(),ts:Date.now()};LOG.push(o);if(LOG.length>300)LOG=LOG.slice(-1500);return o}
 function yukDelLog(v){
   var key=v.n+"|"+v.d,hit=LOG.filter(function(o){return o.yk===key&&!o.xd}),ad=null;
   hit.forEach(function(o){o.xd=today();o.xy=v.d;o.xb=ME||"?"});
@@ -3111,13 +3177,14 @@ function meSetup(){
   };
 }
 function meCheck(){if((!ME||!TANT[ME])&&(SY.conn==="ok"||SY.conn==="fail")&&!$("mset")&&!$("gset"))meSetup()}
+var resvRow=function(o){
+    var t=Array.isArray(o.t)?o.t[L]:o.t,x=o.xd?' — '+esc(["yukyu do dia "+ddy(o.xy)+" excluído em "+dd(o.xd),"有給("+ddy(o.xy)+")を"+dd(o.xd)+"に削除","yukyu of "+ddy(o.xy)+" deleted on "+dd(o.xd)][L])+' ('+esc(TX.by[L])+' '+esc(o.xb||"?")+')':'';
+    return '<div class="row" style="--c:var('+(o.xd?'--bad':'--ok')+')"><span class="dot"></span><div class="t"><b style="color:var(--val);font-weight:700">'+esc(o.n)+'</b><small>'+(o.xd&&o.yk?'<s>'+esc(t)+' · '+esc(TX.by[L])+' '+esc(o.by)+' · '+dd(o.d)+'</s>':esc(t)+' · '+esc(TX.by[L])+' '+esc(o.by)+' · '+dd(o.d))+x+'</small></div></div>';
+  };
 function resolvHTML(){
   var from=dayB(today(),-14),a=LOG.filter(function(o){return (o.d>=from||(o.xd&&o.xd>=from))&&shOk(o.n,o.fc)}).sort(function(x,y){return y.ts-x.ts}).slice(0,12);
   if(!a.length)return "";
-  return '<h4 class="vh" style="margin:14px 0 6px">'+esc(TX.resv[L])+'</h4>'+a.map(function(o){
-    var t=Array.isArray(o.t)?o.t[L]:o.t,x=o.xd?' — '+esc(["yukyu do dia "+ddy(o.xy)+" excluído em "+dd(o.xd),"有給("+ddy(o.xy)+")を"+dd(o.xd)+"に削除","yukyu of "+ddy(o.xy)+" deleted on "+dd(o.xd)][L])+' ('+esc(TX.by[L])+' '+esc(o.xb||"?")+')':'';
-    return '<div class="row" style="--c:var('+(o.xd?'--bad':'--ok')+')"><span class="dot"></span><div class="t"><b style="color:var(--val);font-weight:700">'+esc(o.n)+'</b><small>'+(o.xd&&o.yk?'<s>'+esc(t)+' · '+esc(TX.by[L])+' '+esc(o.by)+' · '+dd(o.d)+'</s>':esc(t)+' · '+esc(TX.by[L])+' '+esc(o.by)+' · '+dd(o.d))+x+'</small></div></div>';
-  }).join("");
+  return '<h4 class="vh" style="margin:14px 0 6px">'+esc(TX.resv[L])+'</h4>'+a.map(resvRow).join("");
 }
 function resolvDraw(){
   var e=$("resolv");if(!e){e=document.createElement("div");e.id="resolv";$("warn").insertAdjacentElement("afterend",e)}
@@ -3318,7 +3385,7 @@ function dataHTML(){
   var h='<div class="form"><h3 class="ft">'+esc(rt("t_gk"))+'</h3><h4 class="vh">'+esc(rt("kst"))+'</h4><p class="fh" id="ksb"></p><p class="fh">'+esc(rt("knote"))+'</p>'+
    '<div class="fbar"><button class="fbtn" type="button" data-bk="x">'+esc(rt("kbk"))+'</button><button class="fbtn ghost" type="button" data-bk="j">'+esc(rt("kbj"))+'</button></div><p class="fok" id="kmsg" hidden></p>'+
    '<div class="fbar"><button class="fbtn ghost" type="button" data-dd="1">'+esc(T.ddb[L])+'</button><button class="fbtn ghost" type="button" data-gs="1">'+esc(T.gsb[L])+'</button></div>'+(DDMSG?'<p class="fok">'+esc(DDMSG[L])+'</p>':'')+
-   '<h4 class="vh">'+esc(rt("kim"))+'</h4>';
+   usageHTML()+'<h4 class="vh">'+esc(rt("kim"))+'</h4>';
   if(KMSG){h+='<p class="fok">'+esc(KMSG)+'</p>'}
   if(KM){
     h+=Object.keys(KM.data).filter(function(k){return KEYS[k]&&k!=="EMP"}).map(function(k){return '<div class="vr"><div class="t"><b>'+esc(KL[k]?KL[k][L]:k)+'</b><small>'+cnt(KM.data[k])+' '+esc(rt("kitems"))+' · '+esc(rt("kreplace"))+' '+cnt(JSON.parse(SY.last[k]))+'</small></div></div>'}).join("")+
