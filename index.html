@@ -1250,6 +1250,7 @@ document.addEventListener("change",function(e){
   var t=e.target;if(!t||!t.id||t.id.indexOf("rv-")!==0||FORM!=="gr")return;
   RV[t.id.slice(3)]=t.value;var r=$("rvres");if(r)r.innerHTML=rvRes();
 });
+RT.mad5=["+ 5 linhas","+ 5行","+ 5 rows"];RT.mad10=["+ 10 linhas","+ 10行","+ 10 rows"];
 RT.ybal2=["Corrigir saldo de yukyu (opcional)","有給残日数の修正(任意)","Correct yukyu balance (optional)"];RT.ybalh=["Preencha só se o saldo real de hoje for diferente do mostrado. O app passa a contar a partir de hoje (concessões, yukyus aprovados e vencimentos).","今日の実際の残日数が表示と違う場合のみ入力。今日以降の付与・取得・失効はここから自動計算します。","Fill in only if today's real balance differs from the one shown. The app counts from today on (grants, approved yukyu and expiry)."];RT.ycur=["atual:","現在:","now:"];RT.vdup=["Possível duplicado","重複の可能性","Possible duplicate"];RT.nmvd=["Data de entrada no apartamento (mudança)","入居日(引っ越し日)","Apartment move-in date"];RT.ntu=["Termo de uso do apartamento","社宅の利用規約","Apartment-use terms"];RT.ntm=["Termo de mudança","引っ越し関連書類","Moving terms"];RT.nsig=["Assinado","署名済み","Signed"];RT.npend=["Pendente","未署名","Pending"];
 RT.ynd=["Próximo yukyu em","次の付与日","Next yukyu grant"];RT.yng=["Dias a receber","付与日数","Days to receive"];
 function ynx(n){var d=EXD[n];if(!d||!d.s)return null;var t=today();for(var k=0;k<60;k++){var g=gdate(d.s,k);if(g>t)return {d:g,q:gq(k)}}return null}
@@ -1829,7 +1830,7 @@ function multiHTML(){
    fld("m-s",rt("mh_s"),'<input class="fi" id="m-s" type="text" inputmode="numeric" autocomplete="off" placeholder="2026/12/01" value="'+esc(MTOP.s?MTOP.s.replace(/-/g,"/"):"")+'">')+
    '<div class="mt"><table><thead><tr><th></th>'+MCOLS.map(function(c){return '<th>'+esc(rt("mh_"+c))+'</th>'}).join("")+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
    '<p class="fh">'+MROWS.length+' / '+MAXM+' '+esc(rt("mcnt"))+'</p>'+
-   '<div class="fbar"><button class="fbtn" type="button" data-mgo="1">'+esc(rt("mgo"))+'</button><button class="fbtn ghost" type="button" data-ma="1"'+(MROWS.length>=MAXM?' disabled':'')+'>'+esc(rt("mad"))+'</button><button class="fbtn ghost" type="button" data-mtpl="1">'+esc(rt("mtpl"))+'</button><button class="fbtn ghost" type="button" data-mcl="1">'+esc(rt("mcl"))+'</button><button class="fbtn ghost" type="button" data-back="1">'+esc(T.back[L])+'</button></div></div>';
+   '<div class="fbar"><button class="fbtn" type="button" data-mgo="1">'+esc(rt("mgo"))+'</button><button class="fbtn ghost" type="button" data-ma="1"'+(MROWS.length>=MAXM?' disabled':'')+'>'+esc(rt("mad"))+'</button><button class="fbtn ghost" type="button" data-ma="5"'+(MROWS.length>=MAXM?' disabled':'')+'>'+esc(rt("mad5"))+'</button><button class="fbtn ghost" type="button" data-ma="10"'+(MROWS.length>=MAXM?' disabled':'')+'>'+esc(rt("mad10"))+'</button><button class="fbtn ghost" type="button" data-mtpl="1">'+esc(rt("mtpl"))+'</button><button class="fbtn ghost" type="button" data-mcl="1">'+esc(rt("mcl"))+'</button><button class="fbtn ghost" type="button" data-back="1">'+esc(T.back[L])+'</button></div></div>';
 }
 function mreg(o){
   var nm=o.n,st=o.s,t=today(),days=Math.round((new Date(st)-new Date(t))/864e5),vt=o.vt||"o",made=0;
@@ -2075,7 +2076,7 @@ function fit(){}
 addEventListener("resize",fit);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
 $("pop").addEventListener("click",function(e){var b=e.target.closest("button[data-ma],button[data-mr],button[data-mcl],button[data-mgo],button[data-bcx],button[data-bcs],button[data-bcn],button[data-bcz],button[data-do],button[data-uo],button[data-mo],button[data-f],button[data-back],button[data-ap],button[data-ay],button[data-tab],button[data-bt],button[data-bm],button[data-ub],button[data-bc],button[data-bu],button[data-ar],button[data-uv],button[data-ve],button[data-vec],button[data-uy],button[data-ur]");if(!b)return;
-  if(b.dataset.ma!==undefined){if(MROWS.length<MAXM)MROWS.push(mnew());render();return}
+  if(b.dataset.ma!==undefined){var na=Math.max(1,+b.dataset.ma||1);while(na-->0&&MROWS.length<MAXM)MROWS.push(mnew());render();return}
   if(b.dataset.mr!==undefined){MROWS.splice(+b.dataset.mr,1);if(!MROWS.length)MROWS.push(mnew());render();return}
   if(b.dataset.mcl!==undefined){minit();render();return}
   if(b.dataset.mgo!==undefined){mgo();render();return}
