@@ -2982,7 +2982,7 @@ function agDraw(B,tot){
   var bk=$("blk");if(bk){var rs=LOG.filter(function(o){return o.d===t&&shOk(o.n,o.fc)}).length;
    bk.innerHTML='<button class="bkb" type="button" data-bk="p" aria-pressed="'+String(OPS.p)+'" style="--c:var('+(tot?'--bad':'--muted')+')"><b>'+tot+'</b><span>'+esc(T.h2[L])+'</span></button>'+
    '<button class="bkb" type="button" data-bk="a" style="--c:var(--ok)"><b>'+presToday()+'</b><span>'+esc(T.pres[L])+'</span></button>'+
-   '<button class="bkb" type="button" data-bk="r" aria-pressed="'+String(OPS.rv)+'" style="--c:var(--muted)"><b>'+rs+'</b><span>'+esc(q(["Resolvidas","対応済み","Resolved"]))+'</span></button>'}
+   '<button class="bkb" type="button" data-bk="r" aria-pressed="'+String(OPS.rd)+'" style="--c:var(--muted)"><b>'+rs+'</b><span>'+esc(q(["Resolvidas","対応済み","Resolved"]))+'</span></button>'}
   // resolvidas neste dia / período
   var rc=$("rep").closest(".card"),e=$("rdy");if(!e){e=document.createElement("div");e.id="rdy";rc.insertAdjacentElement("afterend",e)}
   if(B[0]>t){e.hidden=true;return}e.hidden=false;
@@ -3011,7 +3011,7 @@ document.addEventListener("click",function(e){
   var bk=e.target.closest&&e.target.closest("button[data-bk]");
   if(bk){var k2=bk.dataset.bk;
     if(k2==="p"){OPS.p=!OPS.p;render();if(OPS.p)agGo("tg2")}
-    else if(k2==="r"){OPS.rv=!OPS.rv;render();if(OPS.rv)agGo("resolv")}
+    else if(k2==="r"){if(SD||RNG!==0){SD=null;RNG=0;OPS.rd=true;var r4=$("rep");if(r4)delete r4.dataset.dirty}else OPS.rd=!OPS.rd;render();if(OPS.rd)agGo("rdy")}
     else{SD=null;RNG=0;var r3=$("rep");if(r3)delete r3.dataset.dirty;render();agGo("ag")}
     return}
   var rd=e.target.closest&&e.target.closest("button[data-rdy]");if(rd){OPS.rd=!OPS.rd;render()}
@@ -3326,7 +3326,7 @@ function resolvHTML(){
 }
 function resolvDraw(){
   var e=$("resolv");if(!e){e=document.createElement("div");e.id="resolv";$("warn").insertAdjacentElement("afterend",e)}
-  e.innerHTML=resolvHTML();e.hidden=!OPS.rv||!e.innerHTML;var cd=e.parentNode;if(cd&&cd.classList&&cd.classList.contains("card"))cd.hidden=[].every.call(cd.children,function(x){return x.hidden});
+  e.innerHTML=resolvHTML();e.hidden=true;var cd=e.parentNode;if(cd&&cd.classList&&cd.classList.contains("card"))cd.hidden=[].every.call(cd.children,function(x){return x.hidden});
 }
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-me]");if(b){var f=$("mset");if(!f)meSetup()}});
 function render(){gfix();applyTrf();render0();[].forEach.call(document.querySelectorAll("#pop form"),function(f){f.noValidate=true});roApply();resolvDraw();meSave();track();meCheck()}
