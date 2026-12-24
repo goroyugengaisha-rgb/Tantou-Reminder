@@ -1848,7 +1848,7 @@ function mnorm(c,v){v=String(v==null?"":v).trim();if(!v)return {v:""};var l=v.to
   if(c==="co"){var f=facIdx(v);if(f>=0&&ED[f])return {v:String(f)};return {v:"",bad:v}}
   if(c==="vt"){if(/^(car|carro|車|くるま)/i.test(l))return {v:"c"};if(/^(gent|genz|原付|moped|50)/i.test(l))return {v:"g"};if(/^(moto|bike|motor|バイク)/i.test(l))return {v:"m"};if(/^(bici|bicic|bicycle|自転車)/i.test(l))return {v:"b"};if(/^(o|outro|other|trem|train|a pé|walk|電車|徒歩|その他)/i.test(l))return {v:"o"};return {v:"",bad:v}}
   return {v:v}}
-var ME={n:["Falta o nome","氏名がありません","Name missing"],dup:["Nome já cadastrado ou repetido na tabela","すでに登録済み、または表内で重複","Name already registered or repeated in the table"],b:["Falta a data de nascimento","生年月日がありません","Birth date missing"],g:["Falta o gênero","性別がありません","Gender missing"],s:["Falta a data de início","開始日がありません","Start date missing"],co:["Fábrica fora da lista ativa","工場が有効な一覧にありません","Factory not in the active list"],bad:["Não entendi","読み取れません","Could not read"]};
+var MERR={n:["Falta o nome","氏名がありません","Name missing"],dup:["Nome já cadastrado ou repetido na tabela","すでに登録済み、または表内で重複","Name already registered or repeated in the table"],b:["Falta a data de nascimento","生年月日がありません","Birth date missing"],g:["Falta o gênero","性別がありません","Gender missing"],s:["Falta a data de início","開始日がありません","Start date missing"],co:["Fábrica fora da lista ativa","工場が有効な一覧にありません","Factory not in the active list"],bad:["Não entendi","読み取れません","Could not read"]};
 function multiHTML(){
   if(!MROWS.length)minit();
   var opt=function(v,lbl,cur){return '<option value="'+esc(v)+'"'+(String(cur)===String(v)?' selected':'')+'>'+esc(lbl)+'</option>'};
@@ -1862,13 +1862,14 @@ function multiHTML(){
     var o=c==="g"?opt("",rt("mdash"),v)+opt("F",rt("gF"),v)+opt("M",rt("gM"),v):c==="sh"?shs(v,true):c==="co"?cos(v,true):c==="vt"?opt("",rt("mdash"),v)+VT.map(function(x){return opt(x[0],rt(x[1]),v)}).join(""):yn(v);
     return '<select'+a+'>'+o+'</select>'};
   var rows=MROWS.map(function(r,i){
-    var er=r.err.map(function(k){return esc(ME[k]?ME[k][L]:k)}).concat(Object.keys(r.pe).map(function(c){return esc(rt("mh_"+c)+": "+ME.bad[L]+" «"+r.pe[c]+"»")}));
+    var er=r.err.map(function(k){return esc(MERR[k]?MERR[k][L]:k)}).concat(Object.keys(r.pe).map(function(c){return esc(rt("mh_"+c)+": "+MERR.bad[L]+" «"+r.pe[c]+"»")}));
     return '<tr class="mr'+(er.length?' err':'')+'"><td class="mx"><button class="vun" type="button" data-mr="'+i+'" aria-label="×">×</button></td>'+MCOLS.map(function(c){return '<td>'+cell(i,c,r)+'</td>'}).join("")+'</tr>'+(er.length?'<tr class="me"><td></td><td colspan="24">'+er.join(" · ")+'</td></tr>':'');
   }).join("");
   return '<div class="form" id="mform"><h3 class="ft">'+esc(FD.cm.t[L])+'</h3>'+(MMSG?'<p class="fok">'+esc(MMSG[L])+'</p>':'')+'<p class="fh">'+esc(rt("mhint"))+'</p>'+
    fld("m-co",rt("mh_co"),'<select class="fi" id="m-co">'+cos(MTOP.co,false)+'</select>')+
    fld("m-sh",rt("mh_sh"),'<select class="fi" id="m-sh">'+shs(MTOP.sh,false)+'</select>')+
    fld("m-s",rt("mh_s"),'<input class="fi" id="m-s" type="text" inputmode="numeric" autocomplete="off" placeholder="2026/12/01" value="'+esc(MTOP.s?MTOP.s.replace(/-/g,"/"):"")+'">')+
+   '<label class="fl" for="m-pb">'+esc(["Colar do Excel","Excelから貼り付け","Paste from Excel"][L])+'</label><textarea class="fi" id="m-pb" rows="2" style="height:auto;padding:10px 12px" placeholder="'+esc(["Copie as linhas no Excel e cole aqui (Ctrl+V). A tabela é preenchida a partir da primeira linha vazia.","Excelで行をコピーし、ここに貼り付けてください(Ctrl+V)。最初の空行から入力されます。","Copy the rows in Excel and paste here (Ctrl+V). The table fills from the first empty row."][L])+'"></textarea>'+
    '<div class="mt"><table><thead><tr><th></th>'+MCOLS.map(function(c){return '<th>'+esc(rt("mh_"+c))+'</th>'}).join("")+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
    '<p class="fh">'+MROWS.length+' / '+MAXM+' '+esc(rt("mcnt"))+'</p>'+
    '<div class="fbar"><button class="fbtn" type="button" data-mgo="1">'+esc(rt("mgo"))+'</button><button class="fbtn ghost" type="button" data-ma="1"'+(MROWS.length>=MAXM?' disabled':'')+'>'+esc(rt("mad"))+'</button><button class="fbtn ghost" type="button" data-ma="5"'+(MROWS.length>=MAXM?' disabled':'')+'>'+esc(rt("mad5"))+'</button><button class="fbtn ghost" type="button" data-ma="10"'+(MROWS.length>=MAXM?' disabled':'')+'>'+esc(rt("mad10"))+'</button><button class="fbtn ghost" type="button" data-mtpl="1">'+esc(rt("mtpl"))+'</button><button class="fbtn ghost" type="button" data-mcl="1">'+esc(rt("mcl"))+'</button><button class="fbtn ghost" type="button" data-back="1">'+esc(T.back[L])+'</button></div></div>';
@@ -1913,22 +1914,32 @@ function mgo(){
       en=ok+" registered, "+rem+" reminder(s) created."+(bad?" "+bad+" row(s) with errors stayed in the table: fix and register again.":"");
   MMSG=[pt,ja,en];
 }
-function mpaste(e){
-  var t=e.target.closest&&e.target.closest("[data-mc]");if(!t)return;
-  var tx=(e.clipboardData||window.clipboardData).getData("text/plain");if(!/[\t\n]/.test(tx.replace(/\s+$/,"")))return;
-  e.preventDefault();
-  var lines=tx.replace(/\r/g,"").replace(/\n+$/,"").split("\n").map(function(l){return l.split("\t")});
-  if(lines.length&&/^(nome|name|氏名|名前)$/i.test((lines[0][0]||"").trim()))lines.shift();
-  var r0=+t.dataset.r,c0=MCOLS.indexOf(t.dataset.mc),cut=false;
+function mfill(tx,r0,c0){
+  var lines=tx.replace(/\r/g,"").replace(/\n+$/,"").split("\n").map(function(l){return l.split("\t")}),cut=false;
+  if(lines.length&&/^(nome|name|氏名|名前)/i.test((lines[0][0]||"").trim().replace(/^["']/,"")))lines.shift();
   lines.forEach(function(cols,i){
     var ri=r0+i;if(ri>=MAXM){cut=true;return}
     while(MROWS.length<=ri)MROWS.push(mnew());
     var r=MROWS[ri];
-    cols.forEach(function(v,j){var c=MCOLS[c0+j];if(!c)return;var x=mnorm(c,v);r[c]=x.v;if(x.bad)r.pe[c]=x.bad;else delete r.pe[c]});
+    cols.forEach(function(v,j){var c=MCOLS[c0+j];if(!c)return;var x=mnorm(c,v.replace(/^"(.*)"$/,"$1"));r[c]=x.v;if(x.bad)r.pe[c]=x.bad;else delete r.pe[c]});
   });
   MMSG=cut?["Só cabem 100 linhas por vez. O que passou disso não foi colado.","1回に100行までです。超えた分は貼り付けていません。","Only 100 rows fit at a time. Anything beyond that was not pasted."]:null;
   render();
 }
+function mfirst(){for(var i=0;i<MROWS.length;i++)if(!MROWS[i].n)return i;return MROWS.length}
+function mpaste(e){
+  var t=e.target.closest&&e.target.closest("[data-mc]"),pb=e.target.id==="m-pb";if(!t&&!pb)return;
+  var tx=(e.clipboardData||window.clipboardData).getData("text/plain");
+  if(pb){e.preventDefault();if(tx.trim())mfill(tx,mfirst(),0);return}
+  if(!/[\t\n]/.test(tx.replace(/\s+$/,"")))return;
+  e.preventDefault();mfill(tx,+t.dataset.r,MCOLS.indexOf(t.dataset.mc));
+}
+document.addEventListener("paste",function(e){
+  if(FORM!=="cm"||$("pop").hidden)return;var a=e.target;
+  if(a&&a.closest&&(a.closest("[data-mc]")||a.id==="m-pb"))return;
+  if(a&&a.tagName&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=="checkbox")return;
+  var tx=(e.clipboardData||window.clipboardData).getData("text/plain");if(!tx||!tx.trim())return;
+  e.preventDefault();mfill(tx,mfirst(),0)});
 var OE=null,OO="dd",OMSG=false;
 function occList(t){
   var cur=curFac(),from=dayB(today(),-30),od=OO;
