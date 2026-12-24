@@ -2976,7 +2976,7 @@ function agDraw(B,tot){
   var a3=$("ag3");
   var mon=dayB(b,-((new Date(b+"T00:00:00").getDay()+6)%7)),w='';
   for(var i=0;i<7;i++){var d=dayB(mon,i);w+='<button class="agy" type="button" data-agd="'+d+'" aria-pressed="'+String(RNG===0?d===b:(d>=B[0]&&d<=B[1]))+'" data-dot="'+(agDayHas(d)?1:0)+'"'+(d===t?' style="font-weight:700"':'')+'>'+esc(wd(d))+'<b>'+(+d.slice(8))+'</b><i></i></button>'}
-  a3.innerHTML='<div class="agw">'+w+'</div>'+(RNG===3?'<div class="agp"><label>'+esc(q(["De","から","From"]))+' <input type="date" id="ag-f" value="'+B[0]+'"></label><label>'+esc(q(["até","まで","to"]))+' <input type="date" id="ag-t" value="'+B[1]+'"></label></div>':'')+(RNG===0&&b<t?'<p class="agnote">'+esc(q(["Presentes: conta os funcionários atuais.","出勤数は現在の従業員で計算します。","Present: counts current employees."]))+'</p>':'');
+  a3.innerHTML=(RNG===3?'<div class="agp"><label>'+esc(q(["De","から","From"]))+' <input type="date" id="ag-f" value="'+B[0]+'"></label><label>'+esc(q(["até","まで","to"]))+' <input type="date" id="ag-t" value="'+B[1]+'"></label></div>':'')+(RNG===0&&b<t?'<p class="agnote">'+esc(q(["Presentes: conta os funcionários atuais.","出勤数は現在の従業員で計算します。","Present: counts current employees."]))+'</p>':'');
   $("h1").textContent=RNG===0?T.h1[L]:q(["Ocorrências do período","期間の出来事","Occurrences in the period"]);
   // blocos
   var bk=$("blk");if(bk){var rs=LOG.filter(function(o){return o.d===t&&shOk(o.n,o.fc)}).length;
