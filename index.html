@@ -1825,6 +1825,7 @@ function newEmpSubmit(){
   var bn=$("f-bn").checked,hasB=BENTO.some(function(b){return b.n===nm});
   if(bn&&!hasB)BENTO.push({n:nm,s:st,c:null,ok:false,r:t});
   var nb=bn&&!hasB;
+  if(!upd)WARN=WARN.filter(function(w){return w.hc!==nm.toLowerCase()});
   NEWMSG=[
    (upd?"Cadastro atualizado":"Cadastro registrado")+". "+made+" lembrete(s) em Avisos"+(nb?" e o bentou aguarda confirmação em Solicitações pendentes":"")+". Os vencimentos aparecem em Visualizar > Documentos a vencer.",
    ""+(upd?"更新":"登録")+"しました。お知らせ "+made+" 件"+(nb?"、弁当は保留中の依頼で確認待ち":"")+"。有効期限は「期限が近い書類」に表示されます。",
@@ -2985,7 +2986,7 @@ function agDraw(B,tot){
   var bk=$("blk");if(bk){var rs=LOG.filter(function(o){return o.d===t&&shOk(o.n,o.fc)}).length;
    bk.innerHTML='<button class="bkb" type="button" data-bk="p" aria-pressed="'+String(OPS.p)+'" style="--c:var('+(tot?'--bad':'--muted')+')"><b>'+tot+'</b><span>'+esc(T.h2[L])+'</span></button>'+
    '<button class="bkb" type="button" data-bk="a" style="--c:var(--ok)"><b>'+presToday()+'</b><span>'+esc(T.pres[L])+'</span></button>'+
-   '<button class="bkb" type="button" data-bk="r" aria-pressed="'+String(OPS.rd)+'" style="--c:var(--muted)"><b>'+rs+'</b><span>'+esc(q(["Resolvidas","対応済み","Resolved"]))+'</span></button>'}
+   '<button class="bkb" type="button" data-bk="r" aria-pressed="'+String(OPS.rd)+'" style="--c:var(--muted)"><b>'+rs+'</b><span>'+esc(q(["Resolvidas","対応済み","Resolved"]))+'</span></button>'+(drCfg().u?'<button class="bkb" type="button" data-bk="v" style="--c:var(--accent)"><b>'+(DRV.list?DRV.list.length:"–")+'</b><span>'+esc(q(["Vagas abertas","募集中の求人","Open vacancies"]))+'</span></button>':"")}
   // resolvidas neste dia / período
   var rc=$("rep").closest(".card"),e=$("rdy");if(!e){e=document.createElement("div");e.id="rdy";rc.insertAdjacentElement("afterend",e)}
   if(B[0]>t){e.hidden=true;return}e.hidden=false;
@@ -3014,6 +3015,7 @@ document.addEventListener("click",function(e){
   var bk=e.target.closest&&e.target.closest("button[data-bk]");
   if(bk){var k2=bk.dataset.bk;
     if(k2==="p"){OPS.p=!OPS.p;render();if(OPS.p)agGo("tg2")}
+    else if(k2==="v"){drVagDlg();drFetch(true).then(function(){var o=$("drv");if(o){o.remove();drVagDlg()}});return}
     else if(k2==="r"){if(SD||RNG!==0){SD=null;RNG=0;OPS.rd=true;var r4=$("rep");if(r4)delete r4.dataset.dirty}else OPS.rd=!OPS.rd;render();if(OPS.rd)agGo("rdy")}
     else{SD=null;RNG=0;var r3=$("rep");if(r3)delete r3.dataset.dirty;render();agGo("ag")}
     return}
@@ -3428,16 +3430,64 @@ async function conn(){
   try{
     var r=await gasCall({a:"get",have:{}});
     SY.uid="sheets";SY.db={};applyRemote(r.data);
-    clearInterval(GAS.poll);GAS.poll=setInterval(function(){if(!document.hidden)gasPull()},45000);
+    clearInterval(GAS.poll);GAS.poll=setInterval(function(){if(!document.hidden){gasPull();drFetch()}},45000);
+    drFetch();drHandoff();
   }catch(e){
     SY.conn="fail";SY.db=null;stat();
     if(e&&e.code==="auth")gasSetup("auth");
     else GAS.retry=setTimeout(conn,15000);
   }
 }
+/* ----- ligação com o DR (Digital Recruitment Goro) ----- */
+var DRV={list:null,t:0,err:"",busy:false};
+function drCfg(){try{return {u:localStorage.getItem("tr-dr-url")||"",k:localStorage.getItem("tr-dr-key")||""}}catch(e){return {u:"",k:""}}}
+async function drFetch(force){
+  var c=drCfg();if(!c.u||!c.k||DRV.busy)return;
+  if(!force&&DRV.list&&Date.now()-DRV.t<10*60*1000)return;
+  DRV.busy=true;
+  try{
+    var r=await fetch(c.u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tok:c.k,a:"vagas"})});
+    var j=await r.json();if(!j||!j.ok)throw new Error(j&&j.e||"erro");
+    DRV.list=j.vagas||[];DRV.t=Date.now();DRV.err=""
+  }catch(e){DRV.err=String(e&&e.message||e)}
+  DRV.busy=false;if(!FORM)render();
+}
+function drHandoff(){
+  if(FORM||!SY.db)return;
+  var raw;try{raw=localStorage.getItem("dr-handoff")}catch(e){return}
+  if(!raw)return;try{localStorage.removeItem("dr-handoff")}catch(e){}
+  var h;try{h=JSON.parse(raw)}catch(e){return}
+  if(!h||!h.nm||!h.ts||Date.now()-h.ts>30*60*1000||(h.k!=="c"&&h.k!=="e"))return;
+  if(h.k==="c"){var key=String(h.nm).toLowerCase();if(!WARN.some(function(w){return w.hc===key}))WARN.unshift({t:["Cadastrar funcionário contratado (vem do DR)","採用者を登録する(DRから)","Register hired employee (from DR)"],n:h.nm,o:0,keep:true,hc:key})}
+  FORM=h.k;SENT=false;SENTW=false;MSGB=false;FMSG=null;FCONF=null;REAG=null;$("pop").hidden=false;$("plus").setAttribute("aria-expanded","true");render();
+  var f=$("f-name");if(f){f.value=h.nm;
+    var info=["Vem do DR","DRから","From DR"][L]+(h.k==="c"&&h.ag?" · "+["idade informada: "+h.ag+" anos (confirme a data de nascimento)",h.ag+"歳(生年月日を確認)","age given: "+h.ag+" (confirm the birth date)"][L]:"");
+    f.insertAdjacentHTML("afterend",'<p class="fh" id="dr-hint">'+esc(info)+'</p>')}
+  if(h.k==="c"){
+    if($("f-gn"))$("f-gn").value=h.gn==="m"?"M":h.gn==="f"?"F":"";
+    if($("f-nat")&&h.nat&&NATS.indexOf(h.nat)>=0){$("f-nat").value=h.nat;$("f-nat").dispatchEvent(new Event("change",{bubbles:true}))}
+  }
+  scrollTo({top:0});
+}
+function drVagDlg(){
+  var d=document.createElement("div");d.id="drv";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");
+  d.style.cssText="position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px";
+  var T3=function(a){return a[L]},list=DRV.list||[];
+  var vp=function(v){var a=+v.v1||0,b=+v.v2||0;if(!a&&!b)return "";if(a&&b&&a!==b)return yen(Math.min(a,b))+" – "+yen(Math.max(a,b));return yen(a||b)+(v.si?" ("+T3(["inicial","初任給","starting"])+")":"")};
+  var rows=list.length?list.map(function(v){
+    var l2=[v.cl,[v.ci,v.pv].filter(Boolean).join(", "),vp(v)].filter(Boolean).join(" · "),l3=[v.n?T3(["Vagas: ","人数: ","Openings: "])+v.n:"",v.ini?T3(["Início: ","開始: ","Start: "])+v.ini:"",v.gn==="m"?T3(["Homens","男性","Men"]):v.gn==="f"?T3(["Mulheres","女性","Women"]):"",v.am?T3(["até ","〜","up to "])+v.am+T3([" anos","歳"," yrs"]):"",v.hr||""].filter(Boolean).join(" · ");
+    return '<div class="vr"><div class="t"><b>'+esc(v.fn||"—")+'</b><small>'+esc(l2)+'</small>'+(l3?'<small>'+esc(l3)+'</small>':"")+'</div></div>'}).join(""):'<p class="fh">'+esc(DRV.err?T3(["Não consegui carregar: ","読み込めません: ","Could not load: "])+DRV.err:T3(["Nenhuma vaga aberta no momento.","現在募集中の求人はありません。","No open vacancies right now."]))+'</p>';
+  d.innerHTML='<div class="form" style="max-width:560px;width:100%;max-height:88vh;overflow:auto"><h3 class="ft">'+esc(T3(["Vagas abertas (DR)","募集中の求人(DR)","Open vacancies (DR)"]))+'</h3>'+rows+
+   '<p class="fh">'+esc(DRV.t?T3(["Atualizado às ","更新: ","Updated "])+new Date(DRV.t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"")+'</p>'+
+   '<div class="fbar"><button class="fbtn ghost" type="button" data-drv="r">'+esc(T3(["Atualizar","更新","Refresh"]))+'</button><button class="fbtn" type="button" data-drv="x">'+esc(T3(["Fechar","閉じる","Close"]))+'</button></div></div>';
+  document.body.appendChild(d);
+  d.addEventListener("click",function(e){var b=e.target.closest("[data-drv]");if(!b){if(e.target===d)d.remove();return}
+    if(b.dataset.drv==="x"){d.remove();return}
+    drFetch(true).then(function(){d.remove();drVagDlg()})});
+}
 window.addEventListener("online",function(){flush();stat()});
 window.addEventListener("offline",stat);
-document.addEventListener("visibilitychange",function(){if(!document.hidden){flush();gasPull()}});
+document.addEventListener("visibilitychange",function(){if(!document.hidden){flush();Promise.resolve(gasPull()).then(function(){drHandoff();drFetch()})}});
 
 /* ----- backup Excel (xlsx escrito à mão) e JSON ----- */
 function crc32(u){var t=crc32.t;if(!t){t=crc32.t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}var c2=0xFFFFFFFF;for(var i=0;i<u.length;i++)c2=t[(c2^u[i])&255]^(c2>>>8);return (c2^0xFFFFFFFF)>>>0}
@@ -3532,8 +3582,24 @@ function dataHTML(){
     h+=Object.keys(KM.data).filter(function(k){return KEYS[k]&&k!=="EMP"}).map(function(k){return '<div class="vr"><div class="t"><b>'+esc(KL[k]?KL[k][L]:k)+'</b><small>'+cnt(KM.data[k])+' '+esc(rt("kitems"))+' · '+esc(rt("kreplace"))+' '+cnt(JSON.parse(SY.last[k]))+'</small></div></div>'}).join("")+
      '<div class="fbar"><button class="fbtn" type="button" data-ki="1">'+esc(rt("kok"))+'</button><button class="fbtn ghost" type="button" data-ki="0">'+esc(rt("kno"))+'</button></div>';
   }else h+='<p class="fh">'+esc(rt("kimh"))+'</p><input class="fi" type="file" id="kfile" accept=".json,application/json">';
+  var dc=drCfg();
+  h+='<h4 class="vh">'+esc(["Vagas do DR","DRの求人","DR vacancies"][L])+'</h4><p class="fh">'+esc(["Endereço do script do DR e a chave só de vagas (não é a chave dos candidatos). Ficam só neste aparelho.","DRのスクリプトURLと求人専用キー(応募者用キーではありません)。この端末にのみ保存されます。","DR script address and the vacancies-only key (not the candidates key). Stored on this device only."][L])+'</p>'+
+   '<input class="fi" id="dr-u" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(dc.u)+'">'+
+   '<input class="fi" id="dr-k" type="text" style="-webkit-text-security:disc;margin-top:8px" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="'+esc(["Chave de vagas","求人キー","Vacancies key"][L])+'" value="'+esc(dc.k)+'">'+
+   '<div class="fbar"><button class="fbtn" type="button" data-dr="save">'+esc(["Salvar e testar","保存してテスト","Save and test"][L])+'</button>'+(dc.u?'<button class="fbtn ghost" type="button" data-dr="off">'+esc(["Desconectar","接続解除","Disconnect"][L])+'</button>':"")+'</div><p class="fok" id="dr-msg" hidden></p>';
   return h+'<div class="fbar"><button class="fbtn ghost" type="button" data-back="1">'+esc(T.back[L])+'</button></div></div>';
 }
+$("pop").addEventListener("click",async function(e){
+  var b=e.target.closest&&e.target.closest("button[data-dr]");if(!b)return;
+  var say=function(x,bad){var m=$("dr-msg");if(m){m.textContent=x;m.hidden=false;m.className=bad?"ferr":"fok"}};
+  if(b.dataset.dr==="off"){try{localStorage.removeItem("tr-dr-url");localStorage.removeItem("tr-dr-key")}catch(x){}DRV.list=null;render();return}
+  var u=$("dr-u").value.trim(),k=$("dr-k").value.trim();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)||k.length<16){say(["Confira o endereço (termina em /exec) e a chave.","URL(/exec で終わる)とキーを確認してください。","Check the address (ends in /exec) and the key."][L],true);return}
+  try{localStorage.setItem("tr-dr-url",u);localStorage.setItem("tr-dr-key",k)}catch(x){}
+  DRV.list=null;DRV.busy=false;await drFetch(true);
+  if(DRV.err){say(["Não deu certo: "+DRV.err,"接続できません: "+DRV.err,"Failed: "+DRV.err][L],true);try{localStorage.removeItem("tr-dr-key")}catch(x){}}
+  else say(["Conectado. "+(DRV.list?DRV.list.length:0)+" vaga(s) aberta(s).","接続しました。募集中 "+(DRV.list?DRV.list.length:0)+" 件。","Connected. "+(DRV.list?DRV.list.length:0)+" open."][L],false);
+});
 $("pop").addEventListener("click",function(e){
   var b=e.target.closest("button[data-mcj]");if(b){mcImport();render();return}
   b=e.target.closest("button[data-bk]");if(b){kSave(b.dataset.bk);return}
