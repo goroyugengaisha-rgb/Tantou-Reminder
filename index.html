@@ -832,7 +832,7 @@ function ageOf(b){var a=new Date(b),t=new Date(today()),y=t.getFullYear()-a.getF
 function fact(l,v){return '<div class="fact"><small>'+esc(l)+'</small><b>'+v+'</b></div>'}
 function rowsOr(h,rows){return '<h4 class="vh">'+esc(h)+'</h4>'+(rows||'<p class="fh">'+esc(T.fNada[L])+'</p>')}
 function fichaHTML(name){
-  var key=name.trim().toLowerCase(),ex=EX.filter(function(x){return x.n.toLowerCase()===key})[0],nm=ex?ex.n:Object.keys(EXD).filter(function(k){return k.toLowerCase()===key})[0];
+  var key=name.trim().toLowerCase(),act=Object.keys(EXD).filter(function(k){return k.toLowerCase()===key})[0],ex=act?null:EX.filter(function(x){return x.n.toLowerCase()===key})[0],nm=ex?ex.n:act;
   if(!nm)return '';
   var d=ex||EXD[nm],co=facName(d.co);
   var h='<div class="pcard"><div class="pnow">'+esc(nm)+'</div>'+(d.jp?'<p class="fh" style="margin:0;font-size:15px">'+esc(d.jp)+'</p>':'')+'<p class="fh" style="margin:2px 0 8px">'+esc(co)+'</p>'+
@@ -870,7 +870,7 @@ function fichaHTML(name){
   return h;
 }
 function empListHTML(){
-  var exs=EX.filter(function(x){return x.co===curFac()}),as=EMPF();
+  var exs=EX.filter(function(x){return x.co===curFac()&&!EXD[x.n]}),as=EMPF();
   var row=function(n,jp,sh){var st=(sh!==undefined&&sh!==null&&SHIFTS[sh])?SHIFTS[sh][L]:"";return '<button type="button" class="vr" data-fpick="'+esc(n)+'" style="width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line,rgba(128,128,128,.25));color:inherit;font:inherit;cursor:pointer"><div class="t"><b style="color:var(--val);font-weight:700">'+esc(n)+'</b>'+(jp?'<small>'+esc(jp)+'</small>':'')+'</div>'+(st?'<span style="color:var(--muted);font-size:.9em;margin-left:8px;white-space:nowrap">'+esc(st)+'</span>':'')+'<span aria-hidden="true" style="color:var(--muted);margin-left:8px">›</span></button>'};
   var h='<h4 class="vh">'+esc(T.fAct[L])+' ('+as.length+')</h4>'+(as.length?as.map(function(n){return row(n,EXD[n]&&EXD[n].jp,EXD[n]&&EXD[n].sh)}).join(""):'<div class="empty">'+T.none[L]+'</div>');
   if(exs.length)h+='<h4 class="vh">'+esc(T.exlab[L])+' ('+exs.length+')</h4>'+exs.map(function(x){return row(x.n,x.jp,x.xd&&x.xd.sh!==undefined?x.xd.sh:x.sh)}).join("");
@@ -879,7 +879,7 @@ function empListHTML(){
 function fichaOrList(v){return v&&String(v).trim()?fichaHTML(v):empListHTML()}
 function fichaSet(v){$("ficha").innerHTML=fichaOrList(v);var pb=$("pdfb");if(pb)pb.hidden=!$("ficha").querySelector(".pcard")}
 function empHTML(){
-  var exs=EX.filter(function(x){return x.co===curFac()});
+  var exs=EX.filter(function(x){return x.co===curFac()&&!EXD[x.n]});
   var opts='<option value="">'+esc(T.vpick[L])+'</option>'+EMPF().map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')+(exs.length?'<optgroup label="'+esc(T.exlab[L])+'">'+exs.map(function(x){return '<option value="'+esc(x.n)+'">'+esc(x.n)+'</option>'}).join('')+'</optgroup>':'');
   return '<div class="form"><h3 class="ft">'+esc(FD.u.t[L])+'</h3>'+
    fld("f-vname",T.vpick[L],'<select class="fi" id="f-vname">'+opts+'</select>')+
